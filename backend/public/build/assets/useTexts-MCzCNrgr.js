@@ -1,0 +1,1 @@
+import{o as e}from"./inertia-helpers-C3afzbph.js";function t(){let t=e();return(e,n=``)=>t.props.site?.texts?.[e]??n}export{t};
