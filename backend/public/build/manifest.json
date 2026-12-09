@@ -399,8 +399,8 @@
       "node_modules/leaflet/dist/leaflet-src.js"
     ]
   },
-  "_ModeracijaAlert-BBzDvW8y.js": {
-    "file": "assets/ModeracijaAlert-BBzDvW8y.js",
+  "_ModeracijaAlert-CHrI-UyV.js": {
+    "file": "assets/ModeracijaAlert-CHrI-UyV.js",
     "name": "ModeracijaAlert",
     "imports": [
       "_icons-DFFwB-TU.js",
@@ -453,8 +453,8 @@
       "_CardGrid-CHB4npTR.js"
     ]
   },
-  "_ResourceFormShell-ItwzIVW2.js": {
-    "file": "assets/ResourceFormShell-ItwzIVW2.js",
+  "_ResourceFormShell-Ch7FpgEo.js": {
+    "file": "assets/ResourceFormShell-Ch7FpgEo.js",
     "name": "ResourceFormShell",
     "imports": [
       "_icons-DFFwB-TU.js",
@@ -463,12 +463,12 @@
       "_Card-CHhtxHPj.js",
       "_ToggleField-qlQON8wI.js",
       "_GalleryEditor-ZKr6DfkF.js",
-      "_StatusBadge-DrRDIqsO.js",
-      "_ModeracijaAlert-BBzDvW8y.js"
+      "_StatusBadge-DoT7lTTy.js",
+      "_ModeracijaAlert-CHrI-UyV.js"
     ]
   },
-  "_ResourceList-Bn_772cZ.js": {
-    "file": "assets/ResourceList-Bn_772cZ.js",
+  "_ResourceList-DPkVzVrG.js": {
+    "file": "assets/ResourceList-DPkVzVrG.js",
     "name": "ResourceList",
     "imports": [
       "_icons-DFFwB-TU.js",
@@ -480,7 +480,7 @@
       "_Btn-BEsUSFtT.js",
       "_SelectField-C7pd0_nr.js",
       "_EmptyState-B9p20HE7.js",
-      "_StatusBadge-DrRDIqsO.js",
+      "_StatusBadge-DoT7lTTy.js",
       "_Tabs-DduUq7zq.js",
       "_Pagination-DnUW2OWu.js"
     ]
@@ -561,8 +561,8 @@
       "_UploadBox-D6pb7Y8K.js"
     ]
   },
-  "_StatusBadge-DrRDIqsO.js": {
-    "file": "assets/StatusBadge-DrRDIqsO.js",
+  "_StatusBadge-DoT7lTTy.js": {
+    "file": "assets/StatusBadge-DoT7lTTy.js",
     "name": "StatusBadge",
     "imports": [
       "_icons-DFFwB-TU.js",
@@ -766,7 +766,7 @@
     "src": "node_modules/leaflet/dist/leaflet.css"
   },
   "resources/css/administracija.css": {
-    "file": "assets/administracija--62Qj354.css",
+    "file": "assets/administracija-DNQQ4FpO.css",
     "name": "administracija",
     "names": [
       "administracija.css"
@@ -784,7 +784,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-BHlKUQTt.css",
+    "file": "assets/app-gBATGikD.css",
     "name": "app",
     "names": [
       "app.css"
@@ -1632,7 +1632,7 @@
     ]
   },
   "resources/js/administracija/Pages/Administratori.vue": {
-    "file": "assets/Administratori-Ckrziqu1.js",
+    "file": "assets/Administratori-BLQLBcjk.js",
     "name": "Administratori",
     "src": "resources/js/administracija/Pages/Administratori.vue",
     "isDynamicEntry": true,
@@ -1651,7 +1651,7 @@
     ]
   },
   "resources/js/administracija/Pages/Biznisi/Forma.vue": {
-    "file": "assets/Forma-BadLXHGZ.js",
+    "file": "assets/Forma-CTE59WAQ.js",
     "name": "Forma",
     "src": "resources/js/administracija/Pages/Biznisi/Forma.vue",
     "isDynamicEntry": true,
@@ -1667,12 +1667,12 @@
       "_TextareaField-mQAfx7cK.js",
       "_ToggleField-qlQON8wI.js",
       "_GalleryEditor-ZKr6DfkF.js",
-      "_StatusBadge-DrRDIqsO.js",
-      "_ModeracijaAlert-BBzDvW8y.js"
+      "_StatusBadge-DoT7lTTy.js",
+      "_ModeracijaAlert-CHrI-UyV.js"
     ]
   },
   "resources/js/administracija/Pages/Biznisi/Lista.vue": {
-    "file": "assets/Lista-DED4sR_b.js",
+    "file": "assets/Lista-C0oABzbr.js",
     "name": "Lista",
     "src": "resources/js/administracija/Pages/Biznisi/Lista.vue",
     "isDynamicEntry": true,
@@ -1686,13 +1686,13 @@
       "_Btn-BEsUSFtT.js",
       "_SelectField-C7pd0_nr.js",
       "_EmptyState-B9p20HE7.js",
-      "_StatusBadge-DrRDIqsO.js",
+      "_StatusBadge-DoT7lTTy.js",
       "_Tabs-DduUq7zq.js",
       "_Pagination-DnUW2OWu.js"
     ]
   },
   "resources/js/administracija/Pages/Dashboard.vue": {
-    "file": "assets/Dashboard-D_9j25QV.js",
+    "file": "assets/Dashboard-81274I2K.js",
     "name": "Dashboard",
     "src": "resources/js/administracija/Pages/Dashboard.vue",
     "isDynamicEntry": true,
@@ -1706,7 +1706,7 @@
     ]
   },
   "resources/js/administracija/Pages/Dogadjaji/Forma.vue": {
-    "file": "assets/Forma-BPWulC-J.js",
+    "file": "assets/Forma-BJ8rgRYV.js",
     "name": "Forma",
     "src": "resources/js/administracija/Pages/Dogadjaji/Forma.vue",
     "isDynamicEntry": true,
@@ -1718,17 +1718,17 @@
       "_Card-CHhtxHPj.js",
       "_FormField-B0t89MUI.js",
       "_TextareaField-mQAfx7cK.js",
-      "_ResourceFormShell-ItwzIVW2.js"
+      "_ResourceFormShell-Ch7FpgEo.js"
     ]
   },
   "resources/js/administracija/Pages/Dogadjaji/Lista.vue": {
-    "file": "assets/Lista-G3tgS4KX.js",
+    "file": "assets/Lista-RknRAaxy.js",
     "name": "Lista",
     "src": "resources/js/administracija/Pages/Dogadjaji/Lista.vue",
     "isDynamicEntry": true,
     "imports": [
       "_icons-DFFwB-TU.js",
-      "_ResourceList-Bn_772cZ.js"
+      "_ResourceList-DPkVzVrG.js"
     ]
   },
   "resources/js/administracija/Pages/Dvofaktorska.vue": {
@@ -1743,7 +1743,7 @@
     ]
   },
   "resources/js/administracija/Pages/Kategorije/Forma.vue": {
-    "file": "assets/Forma-BaB6-C5P.js",
+    "file": "assets/Forma-07B3Bsv6.js",
     "name": "Forma",
     "src": "resources/js/administracija/Pages/Kategorije/Forma.vue",
     "isDynamicEntry": true,
@@ -1761,7 +1761,7 @@
     ]
   },
   "resources/js/administracija/Pages/Kategorije/Lista.vue": {
-    "file": "assets/Lista-Da_uQQT6.js",
+    "file": "assets/Lista-BtsPkuU8.js",
     "name": "Lista",
     "src": "resources/js/administracija/Pages/Kategorije/Lista.vue",
     "isDynamicEntry": true,
@@ -1778,7 +1778,7 @@
     ]
   },
   "resources/js/administracija/Pages/Korisnici.vue": {
-    "file": "assets/Korisnici-FcW_nfiV.js",
+    "file": "assets/Korisnici-BgmPj4Cz.js",
     "name": "Korisnici",
     "src": "resources/js/administracija/Pages/Korisnici.vue",
     "isDynamicEntry": true,
@@ -1799,7 +1799,7 @@
     ]
   },
   "resources/js/administracija/Pages/Korisnici/Detalji.vue": {
-    "file": "assets/Detalji-VFXlJlsi.js",
+    "file": "assets/Detalji-Cm3qPwR7.js",
     "name": "Detalji",
     "src": "resources/js/administracija/Pages/Korisnici/Detalji.vue",
     "isDynamicEntry": true,
@@ -1810,13 +1810,13 @@
       "_Card-CHhtxHPj.js",
       "_RowMenu-DPDXDcjS.js",
       "_Btn-BEsUSFtT.js",
-      "_ModeracijaAlert-BBzDvW8y.js",
+      "_ModeracijaAlert-CHrI-UyV.js",
       "_UserForm-Cp4cQ2J_.js",
       "_ImageUpload-BNkqhtsF.js"
     ]
   },
   "resources/js/administracija/Pages/Languages.vue": {
-    "file": "assets/Languages-Cb6EKNNc.js",
+    "file": "assets/Languages-BP1iJUdu.js",
     "name": "Languages",
     "src": "resources/js/administracija/Pages/Languages.vue",
     "isDynamicEntry": true,
@@ -1833,7 +1833,7 @@
     ]
   },
   "resources/js/administracija/Pages/Logovi.vue": {
-    "file": "assets/Logovi-DLT7zYW0.js",
+    "file": "assets/Logovi-DWLdbGUC.js",
     "name": "Logovi",
     "src": "resources/js/administracija/Pages/Logovi.vue",
     "isDynamicEntry": true,
@@ -1850,7 +1850,7 @@
     ]
   },
   "resources/js/administracija/Pages/Nabavke/Forma.vue": {
-    "file": "assets/Forma-kksAaGCv.js",
+    "file": "assets/Forma-D6sr87Bp.js",
     "name": "Forma",
     "src": "resources/js/administracija/Pages/Nabavke/Forma.vue",
     "isDynamicEntry": true,
@@ -1860,21 +1860,21 @@
       "_RichTextField-jk43hBBO.js",
       "_Card-CHhtxHPj.js",
       "_FormField-B0t89MUI.js",
-      "_ResourceFormShell-ItwzIVW2.js"
+      "_ResourceFormShell-Ch7FpgEo.js"
     ]
   },
   "resources/js/administracija/Pages/Nabavke/Lista.vue": {
-    "file": "assets/Lista-BAhaybuz.js",
+    "file": "assets/Lista-CPfHsqA0.js",
     "name": "Lista",
     "src": "resources/js/administracija/Pages/Nabavke/Lista.vue",
     "isDynamicEntry": true,
     "imports": [
       "_icons-DFFwB-TU.js",
-      "_ResourceList-Bn_772cZ.js"
+      "_ResourceList-DPkVzVrG.js"
     ]
   },
   "resources/js/administracija/Pages/Navigacija/Lista.vue": {
-    "file": "assets/Lista-BkQO39p8.js",
+    "file": "assets/Lista-Ct0r6NlH.js",
     "name": "Lista",
     "src": "resources/js/administracija/Pages/Navigacija/Lista.vue",
     "isDynamicEntry": true,
@@ -1890,7 +1890,7 @@
     ]
   },
   "resources/js/administracija/Pages/Oglasi/Forma.vue": {
-    "file": "assets/Forma-qO5MaSSN.js",
+    "file": "assets/Forma-BGceAbE4.js",
     "name": "Forma",
     "src": "resources/js/administracija/Pages/Oglasi/Forma.vue",
     "isDynamicEntry": true,
@@ -1900,17 +1900,17 @@
       "_RichTextField-jk43hBBO.js",
       "_Card-CHhtxHPj.js",
       "_FormField-B0t89MUI.js",
-      "_ResourceFormShell-ItwzIVW2.js"
+      "_ResourceFormShell-Ch7FpgEo.js"
     ]
   },
   "resources/js/administracija/Pages/Oglasi/Lista.vue": {
-    "file": "assets/Lista-BT3ujjf3.js",
+    "file": "assets/Lista-D1Vms8Gc.js",
     "name": "Lista",
     "src": "resources/js/administracija/Pages/Oglasi/Lista.vue",
     "isDynamicEntry": true,
     "imports": [
       "_icons-DFFwB-TU.js",
-      "_ResourceList-Bn_772cZ.js"
+      "_ResourceList-DPkVzVrG.js"
     ]
   },
   "resources/js/administracija/Pages/PostaviDvofaktorsku.vue": {
@@ -1955,7 +1955,7 @@
     ]
   },
   "resources/js/administracija/Pages/Price/Forma.vue": {
-    "file": "assets/Forma-DM-dzmnH.js",
+    "file": "assets/Forma-DsGjcpYR.js",
     "name": "Forma",
     "src": "resources/js/administracija/Pages/Price/Forma.vue",
     "isDynamicEntry": true,
@@ -1966,17 +1966,17 @@
       "_Card-CHhtxHPj.js",
       "_FormField-B0t89MUI.js",
       "_TextareaField-mQAfx7cK.js",
-      "_ResourceFormShell-ItwzIVW2.js"
+      "_ResourceFormShell-Ch7FpgEo.js"
     ]
   },
   "resources/js/administracija/Pages/Price/Lista.vue": {
-    "file": "assets/Lista-DHRdSi0T.js",
+    "file": "assets/Lista-DetPkMZF.js",
     "name": "Lista",
     "src": "resources/js/administracija/Pages/Price/Lista.vue",
     "isDynamicEntry": true,
     "imports": [
       "_icons-DFFwB-TU.js",
-      "_ResourceList-Bn_772cZ.js"
+      "_ResourceList-DPkVzVrG.js"
     ]
   },
   "resources/js/administracija/Pages/Prijava.vue": {
@@ -1992,7 +1992,7 @@
     ]
   },
   "resources/js/administracija/Pages/Profil.vue": {
-    "file": "assets/Profil-DPIPXsGq.js",
+    "file": "assets/Profil-DywSnHkx.js",
     "name": "Profil",
     "src": "resources/js/administracija/Pages/Profil.vue",
     "isDynamicEntry": true,
@@ -2014,7 +2014,7 @@
     ]
   },
   "resources/js/administracija/Pages/Stranice/Builder.vue": {
-    "file": "assets/Builder-CrjAhvGL.js",
+    "file": "assets/Builder-BUZP5Yod.js",
     "name": "Builder",
     "src": "resources/js/administracija/Pages/Stranice/Builder.vue",
     "isDynamicEntry": true,
@@ -2034,7 +2034,7 @@
     ]
   },
   "resources/js/administracija/Pages/Stranice/Lista.vue": {
-    "file": "assets/Lista-BCixK2Xj.js",
+    "file": "assets/Lista-VTONMbNN.js",
     "name": "Lista",
     "src": "resources/js/administracija/Pages/Stranice/Lista.vue",
     "isDynamicEntry": true,
@@ -2067,7 +2067,7 @@
     ]
   },
   "resources/js/administracija/Pages/Turizam/Forma.vue": {
-    "file": "assets/Forma-Dkos9jC9.js",
+    "file": "assets/Forma-BjN4nYW3.js",
     "name": "Forma",
     "src": "resources/js/administracija/Pages/Turizam/Forma.vue",
     "isDynamicEntry": true,
@@ -2079,21 +2079,21 @@
       "_Card-CHhtxHPj.js",
       "_FormField-B0t89MUI.js",
       "_TextareaField-mQAfx7cK.js",
-      "_ResourceFormShell-ItwzIVW2.js"
+      "_ResourceFormShell-Ch7FpgEo.js"
     ]
   },
   "resources/js/administracija/Pages/Turizam/Lista.vue": {
-    "file": "assets/Lista-Bh3rXyQ-.js",
+    "file": "assets/Lista-oNn3BOdU.js",
     "name": "Lista",
     "src": "resources/js/administracija/Pages/Turizam/Lista.vue",
     "isDynamicEntry": true,
     "imports": [
       "_icons-DFFwB-TU.js",
-      "_ResourceList-Bn_772cZ.js"
+      "_ResourceList-DPkVzVrG.js"
     ]
   },
   "resources/js/administracija/Pages/Uloge.vue": {
-    "file": "assets/Uloge-C-IODfIB.js",
+    "file": "assets/Uloge-CqoIEXUR.js",
     "name": "Uloge",
     "src": "resources/js/administracija/Pages/Uloge.vue",
     "isDynamicEntry": true,
@@ -2108,7 +2108,7 @@
     ]
   },
   "resources/js/administracija/Pages/Vijesti/Forma.vue": {
-    "file": "assets/Forma-BaDm-KtN.js",
+    "file": "assets/Forma-BjI2zKy8.js",
     "name": "Forma",
     "src": "resources/js/administracija/Pages/Vijesti/Forma.vue",
     "isDynamicEntry": true,
@@ -2119,17 +2119,17 @@
       "_Card-CHhtxHPj.js",
       "_FormField-B0t89MUI.js",
       "_TextareaField-mQAfx7cK.js",
-      "_ResourceFormShell-ItwzIVW2.js"
+      "_ResourceFormShell-Ch7FpgEo.js"
     ]
   },
   "resources/js/administracija/Pages/Vijesti/Lista.vue": {
-    "file": "assets/Lista-BJdBGMbu.js",
+    "file": "assets/Lista-0GzaTV34.js",
     "name": "Lista",
     "src": "resources/js/administracija/Pages/Vijesti/Lista.vue",
     "isDynamicEntry": true,
     "imports": [
       "_icons-DFFwB-TU.js",
-      "_ResourceList-Bn_772cZ.js"
+      "_ResourceList-DPkVzVrG.js"
     ]
   },
   "resources/js/administracija/Pages/ZaboravljenaLozinka.vue": {
@@ -2145,7 +2145,7 @@
     ]
   },
   "resources/js/administracija/app.js": {
-    "file": "assets/app-b2FbX941.js",
+    "file": "assets/app-BdnL3vu1.js",
     "name": "app",
     "src": "resources/js/administracija/app.js",
     "isEntry": true,
