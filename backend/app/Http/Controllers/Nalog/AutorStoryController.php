@@ -55,14 +55,15 @@ class AutorStoryController extends Controller
                     'tip' => $s->status === ContentStatus::Nacrt ? 'acc.statDraft' : 'acc.typeStory',
                     'datum' => $s->updated_at?->format('d.m.Y.'),
                     'stanje' => match (true) {
-                        $s->status === ContentStatus::Odbijeno || $vraceno => 'paznja',
+                        $s->status === ContentStatus::Odbijeno || $vraceno || ($s->status === ContentStatus::Nacrt && filled($s->rejection_reason)) => 'paznja',
                         $s->status === ContentStatus::Poslano || $s->pending !== null => 'na_cekanju',
                         $s->status === ContentStatus::Nacrt => 'nacrt',
                         default => 'objavljeno',
                     },
                     'status' => $s->status->badge(),
                     'thumb' => $s->getFirstMediaUrl('naslovna') ?: null,
-                    'reason' => $s->status === ContentStatus::Odbijeno ? $s->rejection_reason : null,
+                    'reason' => in_array($s->status, [ContentStatus::Odbijeno, ContentStatus::Nacrt], true) ? $s->rejection_reason : null,
+                    'reasonTip' => $s->status === ContentStatus::Odbijeno ? 'odbijeno' : 'vraceno',
                     'pendingStanje' => $s->pending === null ? null : ($s->pending_reason ? 'vraceno' : 'na_cekanju'),
                     'pendingRazlog' => $s->pending_reason,
                     'editUrl' => "/nalog/autor/price/{$s->id}/uredi",
@@ -147,6 +148,9 @@ class AutorStoryController extends Controller
 
         $story->popuniIz($data);
         $story->status = $data['action'] === 'posalji' ? ContentStatus::Poslano : ContentStatus::Nacrt;
+        if ($data['action'] === 'posalji') {
+            $story->rejection_reason = null;
+        }
         $story->datum ??= now();
         $story->save();
         $story->sinhronizujVeze($veze);

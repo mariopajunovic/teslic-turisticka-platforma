@@ -142,7 +142,12 @@ class BusinessesController extends Controller
 
     public function approveChanges(Business $business): RedirectResponse
     {
+        $imaIzmjene = $business->pending !== null;
         $business->primijeniPending();
+
+        if ($imaIzmjene) {
+            $business->user?->notify(new \App\Notifications\ContentStatusChanged($business, true));
+        }
 
         return back(303)->with('status', 'Izmjene su odobrene i objavljene.');
     }

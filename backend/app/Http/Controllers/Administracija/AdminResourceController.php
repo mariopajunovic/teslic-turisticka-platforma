@@ -159,8 +159,9 @@ abstract class AdminResourceController extends Controller
     {
         $stavka = $this->find($id);
 
-        if (method_exists($stavka, 'primijeniPending')) {
+        if (method_exists($stavka, 'primijeniPending') && $stavka->pending !== null) {
             $stavka->primijeniPending();
+            $stavka->user?->notify(new \App\Notifications\ContentStatusChanged($stavka, true));
         }
 
         return back(303)->with('status', 'Izmjene su odobrene i objavljene.');

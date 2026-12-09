@@ -71,7 +71,7 @@ async function obrisi() {
       class="flex items-start gap-2 border-t border-border bg-error-tint px-4 py-2.5 text-[13px] text-error"
     >
       <BaseIcon name="info" :size="16" class="mt-0.5 shrink-0" />
-      <span>{{ $t('acc.rejectionReason') }} {{ item.reason }}</span>
+      <span>{{ item.reasonTip === 'vraceno' ? $t('acc.returnedReason') : $t('acc.rejectionReason') }} {{ item.reason }}</span>
     </div>
     <div
       v-if="item.pendingRazlog"

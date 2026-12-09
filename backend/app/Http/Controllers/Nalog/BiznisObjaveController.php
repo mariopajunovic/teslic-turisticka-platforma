@@ -43,7 +43,7 @@ class BiznisObjaveController extends Controller
             $pending = $m->pending ?? null;
             $vraceno = $pending !== null && ($m->pending_reason ?? null);
             $stanje = match (true) {
-                $m->status === ContentStatus::Odbijeno || $vraceno => 'paznja',
+                $m->status === ContentStatus::Odbijeno || $vraceno || ($m->status === ContentStatus::Nacrt && filled($m->rejection_reason)) => 'paznja',
                 $m->status === ContentStatus::Poslano || $pending !== null => 'na_cekanju',
                 $m->status === ContentStatus::Nacrt => 'nacrt',
                 default => 'objavljeno',
@@ -57,7 +57,8 @@ class BiznisObjaveController extends Controller
                 'stanje' => $stanje,
                 'status' => $m->status->badge(),
                 'thumb' => $m->getFirstMediaUrl('naslovna') ?: null,
-                'reason' => $m->status === ContentStatus::Odbijeno ? $m->rejection_reason : null,
+                'reason' => in_array($m->status, [ContentStatus::Odbijeno, ContentStatus::Nacrt], true) ? $m->rejection_reason : null,
+                    'reasonTip' => $m->status === ContentStatus::Odbijeno ? 'odbijeno' : 'vraceno',
                 'pendingStanje' => $pending === null ? null : ($vraceno ? 'vraceno' : 'na_cekanju'),
                 'pendingRazlog' => $m->pending_reason ?? null,
                 'editUrl' => $edit,
@@ -187,7 +188,8 @@ class BiznisObjaveController extends Controller
             'objavljeno' => $business->status === ContentStatus::Objavljeno,
             'imaPending' => $imaPending,
             'vraceno' => $business->pending_reason,
-            'razlogOdbijanja' => $business->status === ContentStatus::Odbijeno ? $business->rejection_reason : null,
+            'razlogOdbijanja' => in_array($business->status, [ContentStatus::Odbijeno, ContentStatus::Nacrt], true) ? $business->rejection_reason : null,
+            'razlogTip' => $business->status === ContentStatus::Odbijeno ? 'odbijeno' : 'vraceno',
             'objavljenoDatum' => $business->published_at?->format('d.m.Y.'),
             'izmijenjeno' => $business->updated_at?->format('d.m.Y.'),
             'javniUrl' => $business->status === ContentStatus::Objavljeno ? \App\Support\ResourceUrls::detail($business) : null,
@@ -247,6 +249,9 @@ class BiznisObjaveController extends Controller
 
         $business->popuniIz($data);
         $business->status = $data['action'] === 'posalji' ? ContentStatus::Poslano : ContentStatus::Nacrt;
+        if ($data['action'] === 'posalji') {
+            $business->rejection_reason = null;
+        }
         $business->save();
 
         if ($request->hasFile('naslovna')) {

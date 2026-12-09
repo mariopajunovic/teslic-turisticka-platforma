@@ -27,6 +27,9 @@ trait VlasnickiSadrzaj
 
         $model->popuniIz($payload);
         $model->status = $data['action'] === 'posalji' ? ContentStatus::Poslano : ContentStatus::Nacrt;
+        if ($data['action'] === 'posalji') {
+            $model->rejection_reason = null;
+        }
         $model->save();
         $this->dodajMedije($model, $request, '');
 
@@ -69,7 +72,8 @@ trait VlasnickiSadrzaj
             'objavljeno' => $model->status === ContentStatus::Objavljeno,
             'imaPending' => $model->pending !== null,
             'vraceno' => $model->pending_reason,
-            'razlogOdbijanja' => $model->status === ContentStatus::Odbijeno ? $model->rejection_reason : null,
+            'razlogOdbijanja' => in_array($model->status, [ContentStatus::Odbijeno, ContentStatus::Nacrt], true) ? $model->rejection_reason : null,
+            'razlogTip' => $model->status === ContentStatus::Odbijeno ? 'odbijeno' : 'vraceno',
         ];
     }
 

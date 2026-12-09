@@ -28,6 +28,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         $this->app->singleton(RegisterResponseContract::class, RegisterResponse::class);
         $this->app->singleton(\Laravel\Fortify\Contracts\VerifyEmailResponse::class, \App\Http\Responses\VerifyEmailResponse::class);
+        $this->app->bind(\Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse::class, \App\Http\Responses\FailedPasswordResetLinkRequestResponse::class);
     }
 
     /**

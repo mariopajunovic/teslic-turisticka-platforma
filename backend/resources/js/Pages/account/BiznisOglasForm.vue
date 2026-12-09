@@ -67,7 +67,7 @@ function submit(action) {
       <section class="space-y-5 rounded-md border border-border bg-surface p-5 md:p-7">
         <h2 class="font-heading text-lg font-bold text-heading">{{ $t('acc.sectionBasic') }}</h2>
         <div class="grid gap-5 md:grid-cols-2">
-          <FormField v-model="form.naslov" :label="$t('acc.adTitle')" :placeholder="$t('acc.adTitlePlaceholder')" :error="form.errors.naslov" required />
+          <FormField v-model="form.naslov" :label="$t('acc.adTitle')" :placeholder="$t('acc.adTitleExample')" :error="form.errors.naslov" required />
           <FormSelect v-model="form.category_id" :label="$t('acc.adType')" :placeholder="$t('acc.selectType')" :options="vrste" :error="form.errors.category_id" required />
           <FormField v-model="form.izdavac" :label="$t('acc.publisher')" :error="form.errors.izdavac" />
           <FormField v-model="form.lokacija" :label="$t('detail.location')" :error="form.errors.lokacija" />

@@ -11,6 +11,8 @@ use App\Models\Event;
 use App\Models\Story;
 use App\Models\User;
 use App\Notifications\AutorProfilModeracija;
+use App\Notifications\ContentStatusChanged;
+use App\Notifications\KorisnikLozinkaLink;
 use App\Notifications\KorisnikNalogOdobren;
 use App\Notifications\KorisnikVerifikacijaEmaila;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -307,5 +309,49 @@ class NalogRedizajnTest extends TestCase
         $b->primijeniPending();
         $this->assertCount(1, $b->fresh()->getMedia('logo'));
         $this->assertCount(0, $b->fresh()->getMedia('logo_pending'));
+    }
+
+    public function test_zaboravljena_lozinka_salje_link_a_nepoznat_email_ne_otkriva_nista(): void
+    {
+        Notification::fake();
+        $u = $this->korisnik();
+
+        $this->post('/forgot-password', ['email' => $u->email])->assertSessionHasNoErrors()->assertSessionHas('status');
+        Notification::assertSentTo($u, KorisnikLozinkaLink::class);
+
+        $this->post('/forgot-password', ['email' => 'nepostojeci@komteldoo.com'])->assertSessionHasNoErrors()->assertSessionHas('status');
+    }
+
+    public function test_vracen_sadrzaj_pokazuje_razlog_a_slanje_ga_brise(): void
+    {
+        Notification::fake();
+        $u = $this->korisnik();
+        $e = Event::create(['user_id' => $u->id, 'naslov' => ['sr' => 'Koncert'], 'datum' => '2026-12-24', 'status' => ContentStatus::Poslano]);
+        app(\App\Services\ContentWorkflow::class)->returnForRevision($e, 'Dodaj plakat');
+
+        $this->actingAs($u)->get('/nalog/biznis/objave')
+            ->assertInertia(fn ($p) => $p->where('objave.0.reason', 'Dodaj plakat')->where('objave.0.reasonTip', 'vraceno')->where('objave.0.stanje', 'paznja'));
+
+        $this->actingAs($u)->put("/nalog/biznis/dogadjaji/{$e->id}", [
+            'naslov' => 'Koncert',
+            'category_id' => $this->kategorijaId('dogadjaj'),
+            'datum' => '2026-12-24',
+            'action' => 'posalji',
+        ])->assertRedirect();
+
+        $this->assertNull($e->fresh()->rejection_reason);
+        $this->assertSame(ContentStatus::Poslano, $e->fresh()->status);
+    }
+
+    public function test_odobrene_izmjene_salju_mail_vlasniku(): void
+    {
+        Notification::fake();
+        $u = $this->korisnik();
+        $ad = Ad::create(['user_id' => $u->id, 'naslov' => ['sr' => 'Posao'], 'status' => ContentStatus::Objavljeno, 'pending' => ['naslov' => 'Novi posao']]);
+
+        $this->actingAs($this->admin(), 'admin')->post("/administracija/oglasi/{$ad->id}/odobri-izmjene")->assertRedirect();
+
+        $this->assertSame('Novi posao', $ad->fresh()->naslov);
+        Notification::assertSentTo($u, ContentStatusChanged::class, fn ($n) => $n->izmjene === true);
     }
 }
