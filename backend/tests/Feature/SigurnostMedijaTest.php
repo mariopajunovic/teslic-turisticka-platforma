@@ -10,11 +10,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Tests\Concerns\KategorijeNaloga;
 use Tests\TestCase;
 
 class SigurnostMedijaTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, KategorijeNaloga;
 
     protected function biznis(): User
     {
@@ -47,6 +48,7 @@ class SigurnostMedijaTest extends TestCase
 
         $this->actingAs($u)->post("/nalog/biznis/objave/{$b->id}", [
             'naslov' => 'Izmjena',
+            'category_id' => $this->kategorijaId('domace'),
             'action' => 'posalji',
             'naslovna' => UploadedFile::fake()->image('nova.jpg'),
         ])->assertRedirect();

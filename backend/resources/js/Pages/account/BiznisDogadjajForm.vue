@@ -1,36 +1,53 @@
 <script setup>
+import { computed } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import AccountLayout from '@/components/layout/AccountLayout.vue'
 import { biznisNav } from '@/constants/account'
-import BaseButton from '@/components/base/BaseButton.vue'
-import BaseAlert from '@/components/base/BaseAlert.vue'
+import BaseBadge from '@/components/base/BaseBadge.vue'
 import FormField from '@/components/forms/FormField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
-import FormTextarea from '@/components/forms/FormTextarea.vue'
+import FormDate from '@/components/forms/FormDate.vue'
+import MediaSection from '@/components/account/MediaSection.vue'
+import StatusAlerts from '@/components/account/StatusAlerts.vue'
+import FormActions from '@/components/account/FormActions.vue'
+import RichTextField from '@/administracija/components/RichTextField.vue'
+import LocationMap from '@/administracija/components/LocationMap.vue'
+import { useLocalePath } from '@/composables/useLocalePath'
 
 const props = defineProps({
   dogadjaj: { type: Object, default: null },
+  predlozi: { type: Object, default: () => ({}) },
   vrste: { type: Array, default: () => [] },
 })
 
+const { localePath } = useLocalePath()
+const d = props.dogadjaj ?? {}
+const p = props.predlozi ?? {}
+const vremena = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`)
+
 const form = useForm({
-  naslov: props.dogadjaj?.naslov ?? '',
-  category_id: props.dogadjaj?.category_id ?? null,
-  datum: props.dogadjaj?.datum ?? '',
-  vrijeme: props.dogadjaj?.vrijeme ?? '',
-  lokacija: props.dogadjaj?.lokacija ?? '',
-  organizator: props.dogadjaj?.organizator ?? '',
-  opis_dug: props.dogadjaj?.opis_dug ?? '',
+  naslov: d.naslov ?? '',
+  category_id: d.category_id ?? null,
+  datum: d.datum ?? '',
+  vrijeme: d.vrijeme ?? '',
+  lokacija: d.lokacija ?? p.lokacija ?? '',
+  organizator: d.organizator ?? p.organizator ?? '',
+  opis_dug: d.opis_dug ?? '',
+  lat: d.lat ?? p.lat ?? '',
+  lng: d.lng ?? p.lng ?? '',
+  naslovna: [],
+  galerija: [],
   action: 'nacrt',
 })
 
+const greske = computed(() => Object.keys(form.errors).length > 0)
+
 function submit(action) {
   form.action = action
-  if (props.dogadjaj) {
-    form.put(`/nalog/biznis/dogadjaji/${props.dogadjaj.id}`)
-  } else {
-    form.post('/nalog/biznis/dogadjaji')
-  }
+  const url = props.dogadjaj ? `/nalog/biznis/dogadjaji/${props.dogadjaj.id}` : '/nalog/biznis/dogadjaji'
+  form
+    .transform((x) => ({ ...x, naslovna: x.naslovna[0] ?? null, ...(props.dogadjaj ? { _method: 'put' } : {}) }))
+    .post(localePath(url), { preserveScroll: true, forceFormData: true })
 }
 </script>
 
@@ -38,48 +55,55 @@ function submit(action) {
   <AccountLayout :items="biznisNav">
     <div class="space-y-6">
       <div>
-        <h1 class="font-heading text-[28px] font-bold text-heading">
-          {{ dogadjaj ? $t('acc.editEvent') : $t('acc.newEvent') }}
-        </h1>
-        <p class="mt-1 text-[15px] text-text-muted">{{ $t('acc.fillEvent') }}</p>
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="font-heading text-[22px] font-bold text-heading md:text-[28px]">{{ dogadjaj ? $t('acc.editEvent') : $t('acc.newEvent') }}</h1>
+          <BaseBadge v-if="dogadjaj?.status" :variant="dogadjaj.status" />
+        </div>
+        <p class="mt-1 text-[15px] text-text-muted">{{ $t('acc.eventFormDesc') }}</p>
       </div>
 
-      <BaseAlert
-        v-if="form.errors.naslov || form.errors.datum"
-        variant="greska"
-        :title="$t('auth.regErrorTitle')"
-        :text="form.errors.datum || $t('acc.titleRequired')"
+      <StatusAlerts :stavka="dogadjaj" :greske="greske" />
+
+      <section class="space-y-5 rounded-md border border-border bg-surface p-5 md:p-7">
+        <h2 class="font-heading text-lg font-bold text-heading">{{ $t('acc.sectionBasic') }}</h2>
+        <div class="grid gap-5 md:grid-cols-2">
+          <FormField v-model="form.naslov" :label="$t('acc.title')" :placeholder="$t('acc.eventTitlePlaceholder')" :error="form.errors.naslov" required />
+          <FormSelect v-model="form.category_id" :label="$t('acc.type')" :placeholder="$t('acc.selectType')" :options="vrste" :error="form.errors.category_id" required />
+          <FormDate v-model="form.datum" :label="$t('acc.eventDate')" :error="form.errors.datum" required />
+          <FormSelect v-model="form.vrijeme" :label="$t('acc.eventTime')" :options="vremena" placeholder="--:--" :error="form.errors.vrijeme" />
+          <FormField v-model="form.organizator" :label="$t('detail.organizer')" :error="form.errors.organizator" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold text-heading">{{ $t('acc.eventDescription') }}</span>
+          <RichTextField :model-value="{ sr: form.opis_dug }" lang="sr" upload-url="/nalog/medij" @update:model-value="form.opis_dug = $event.sr ?? ''" />
+        </div>
+      </section>
+
+      <section class="space-y-5 rounded-md border border-border bg-surface p-5 md:p-7">
+        <header>
+          <h2 class="font-heading text-lg font-bold text-heading">{{ $t('detail.location') }}</h2>
+          <p class="text-sm text-text-muted">{{ $t('acc.eventLocationDesc') }}</p>
+        </header>
+        <FormField v-model="form.lokacija" :label="$t('acc.venue')" :error="form.errors.lokacija" />
+        <div class="overflow-hidden rounded-md border border-border">
+          <LocationMap :lat="form.lat" :lng="form.lng" @update:lat="form.lat = $event" @update:lng="form.lng = $event" />
+        </div>
+        <p class="text-[13px] text-text-muted">
+          {{ form.lat !== '' && form.lat !== null ? $t('acc.coordinates', { lat: form.lat, lng: form.lng }) : $t('acc.mapHint') }}
+        </p>
+      </section>
+
+      <MediaSection
+        v-model:naslovna="form.naslovna"
+        v-model:galerija="form.galerija"
+        :postojeca-naslovna="dogadjaj?.naslovna"
+        :postojeca-galerija="dogadjaj?.galerija ?? []"
+        obrisi-url="/nalog/biznis/dogadjaji/medij"
+        :naslovna-label="$t('acc.coverPoster')"
+        :errors="form.errors"
       />
 
-      <div class="space-y-6 rounded-md border border-border bg-surface p-6 md:p-7">
-        <div class="grid gap-5 md:grid-cols-2">
-          <FormField v-model="form.naslov" :label="$t('acc.title')" :error="form.errors.naslov" />
-          <FormSelect
-            v-model="form.category_id"
-            :label="$t('acc.type')"
-            :placeholder="$t('acc.selectType')"
-            :options="vrste"
-          />
-        </div>
-        <div class="grid gap-5 md:grid-cols-2">
-          <FormField v-model="form.datum" :label="$t('acc.eventDate')" type="date" :error="form.errors.datum" />
-          <FormField v-model="form.vrijeme" :label="$t('acc.eventTime')" placeholder="npr. 20:00" />
-        </div>
-        <div class="grid gap-5 md:grid-cols-2">
-          <FormField v-model="form.lokacija" :label="$t('detail.location')" />
-          <FormField v-model="form.organizator" :label="$t('detail.organizer')" />
-        </div>
-        <FormTextarea v-model="form.opis_dug" :label="$t('acc.description')" :rows="6" />
-      </div>
-
-      <div class="flex flex-wrap justify-end gap-3">
-        <BaseButton variant="secondary" icon="save" :disabled="form.processing" @click="submit('nacrt')">
-          {{ $t('acc.saveDraft') }}
-        </BaseButton>
-        <BaseButton variant="primary" icon="send" :disabled="form.processing" @click="submit('posalji')">
-          {{ $t('acc.submitApproval') }}
-        </BaseButton>
-      </div>
+      <FormActions :objavljeno="!!dogadjaj?.objavljeno" :processing="form.processing" :dirty="form.isDirty" @submit="submit" />
     </div>
   </AccountLayout>
 </template>

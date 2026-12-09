@@ -10,11 +10,13 @@ import RowMenu from '../../components/RowMenu.vue';
 import UserForm from '../../components/UserForm.vue';
 import MiniPager from '../../components/MiniPager.vue';
 import ImageUpload from '../../components/ImageUpload.vue';
+import ModeracijaAlert from '../../components/ModeracijaAlert.vue';
 import { useConfirm } from '../../composables/useConfirm';
 
 const props = defineProps({
     korisnik: { type: Object, required: true },
     sekcije: { type: Array, default: () => [] },
+    profilIzmjene: { type: Object, default: null },
     logovi: { type: Object, default: () => ({ items: [], page: 1, lastPage: 1, total: 0 }) },
 });
 
@@ -148,6 +150,16 @@ const obrisi = async () => {
                 </div>
             </div>
         </section>
+
+        <ModeracijaAlert
+            v-if="profilIzmjene"
+            base="korisnici"
+            :id="korisnik.id"
+            status="objavljeno"
+            :pending="profilIzmjene"
+            subjekt="autor"
+            zivo="verzija profila"
+        />
 
         <div class="flex flex-col gap-[18px] lg:flex-row lg:items-start">
             <Card title="Podaci naloga" class="w-full lg:w-[340px] lg:shrink-0">

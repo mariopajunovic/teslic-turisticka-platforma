@@ -115,7 +115,6 @@ class BusinessesController extends Controller
     public function approve(Business $business, ContentWorkflow $workflow): RedirectResponse
     {
         $workflow->approve($business);
-        $business->user?->notify(new \App\Notifications\ContentStatusChanged($business));
 
         return back(303)->with('status', 'Biznis je odobren i objavljen.');
     }
@@ -127,7 +126,6 @@ class BusinessesController extends Controller
         ]);
 
         $workflow->reject($business, $data['rejection_reason']);
-        $business->user?->notify(new \App\Notifications\ContentStatusChanged($business));
 
         return back(303)->with('status', 'Biznis je odbijen.');
     }

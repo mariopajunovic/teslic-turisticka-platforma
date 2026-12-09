@@ -16,57 +16,146 @@ class BiznisObjaveController extends Controller
 {
     public function index(): Response
     {
-        $objave = Business::where('user_id', auth()->id())
-            ->with('category')
-            ->latest()
-            ->get()
-            ->map(fn (Business $b) => [
-                'id' => $b->id,
-                'naslov' => $b->naslov,
-                'meta' => $b->status->getLabel().($b->category ? ' · '.$b->category->label : ''),
-                'status' => $b->status->badge(),
-                'reason' => $b->status === ContentStatus::Odbijeno ? $b->rejection_reason : null,
-                'pendingStanje' => $b->pending === null ? null : ($b->pending_reason ? 'vraceno' : 'na_cekanju'),
-                'pendingRazlog' => $b->pending_reason,
-                'editUrl' => "/nalog/biznis/objave/{$b->id}/uredi",
-            ]);
-
-        return Inertia::render('account/BiznisObjave', ['objave' => $objave]);
+        return Inertia::render('account/BiznisObjave', ['objave' => $this->feed()]);
     }
 
     public function pregled(): Response
     {
-        $objave = Business::where('user_id', auth()->id())->get();
+        $feed = collect($this->feed());
 
         return Inertia::render('account/BiznisPregled', [
-            'korisnik' => auth()->user()->name,
+            'naziv' => Business::where('user_id', auth()->id())->oldest()->first()?->naslov ?: auth()->user()->name,
             'stats' => [
-                'ukupno' => $objave->count(),
-                'objavljeno' => $objave->where('status', ContentStatus::Objavljeno)->count(),
-                'naCekanju' => $objave->where('status', ContentStatus::Poslano)->count(),
-                'nacrt' => $objave->where('status', ContentStatus::Nacrt)->count(),
-                'odbijeno' => $objave->where('status', ContentStatus::Odbijeno)->count(),
+                'objavljeno' => $feed->where('stanje', 'objavljeno')->count(),
+                'naCekanju' => $feed->where('stanje', 'na_cekanju')->count(),
+                'paznja' => $feed->where('stanje', 'paznja')->count(),
+                'nacrt' => $feed->where('stanje', 'nacrt')->count(),
             ],
-            'odbijeni' => $objave->where('status', ContentStatus::Odbijeno)->map(fn (Business $b) => [
-                'naslov' => $b->naslov,
-                'razlog' => $b->rejection_reason,
-                'editUrl' => "/nalog/biznis/objave/{$b->id}/uredi",
-            ])->values()->all(),
+            'paznja' => $feed->where('stanje', 'paznja')->values()->all(),
+            'imaProfil' => Business::where('user_id', auth()->id())->exists(),
         ]);
     }
 
-    public function create(): Response
+    protected function feed(): array
     {
-        return Inertia::render('account/BiznisObjavaForm', [
-            'objava' => null,
+        $uid = auth()->id();
+        $red = function ($m, string $tip, string $edit, string $delete) {
+            $pending = $m->pending ?? null;
+            $vraceno = $pending !== null && ($m->pending_reason ?? null);
+            $stanje = match (true) {
+                $m->status === ContentStatus::Odbijeno || $vraceno => 'paznja',
+                $m->status === ContentStatus::Poslano || $pending !== null => 'na_cekanju',
+                $m->status === ContentStatus::Nacrt => 'nacrt',
+                default => 'objavljeno',
+            };
+
+            return [
+                'id' => $tip.'-'.$m->id,
+                'naslov' => (string) $m->naslov,
+                'tip' => $tip,
+                'datum' => $m->updated_at?->format('d.m.Y.'),
+                'stanje' => $stanje,
+                'status' => $m->status->badge(),
+                'thumb' => $m->getFirstMediaUrl('naslovna') ?: null,
+                'reason' => $m->status === ContentStatus::Odbijeno ? $m->rejection_reason : null,
+                'pendingStanje' => $pending === null ? null : ($vraceno ? 'vraceno' : 'na_cekanju'),
+                'pendingRazlog' => $m->pending_reason ?? null,
+                'editUrl' => $edit,
+                'deleteUrl' => $delete,
+                'sort' => $m->updated_at?->timestamp ?? 0,
+            ];
+        };
+
+        return collect()
+            ->concat(Business::where('user_id', $uid)->get()->map(fn ($b) => $red($b, 'acc.typeProfile', '/nalog/biznis/profil', "/nalog/biznis/objave/{$b->id}")))
+            ->concat(\App\Models\Ad::where('user_id', $uid)->get()->map(fn ($a) => $red($a, 'acc.typeAd', "/nalog/biznis/oglasi/{$a->id}/uredi", "/nalog/biznis/oglasi/{$a->id}")))
+            ->concat(\App\Models\Event::where('user_id', $uid)->get()->map(fn ($e) => $red($e, 'acc.typeEvent', "/nalog/biznis/dogadjaji/{$e->id}/uredi", "/nalog/biznis/dogadjaji/{$e->id}")))
+            ->sortByDesc('sort')
+            ->values()
+            ->all();
+    }
+
+    public function create(): RedirectResponse
+    {
+        return redirect('/nalog/biznis/profil');
+    }
+
+    public function edit(Business $business): RedirectResponse
+    {
+        $this->authorizeOwner($business);
+
+        return redirect('/nalog/biznis/profil');
+    }
+
+    public function profil(): Response
+    {
+        $business = Business::where('user_id', auth()->id())->oldest()->first();
+
+        return Inertia::render('account/BiznisProfil', [
+            'objava' => $business ? $this->podaci($business) : null,
             'kategorije' => $this->categories(),
         ]);
     }
 
-    public function edit(Business $business): Response
+    public function sacuvajProfil(BusinessObjavaRequest $request): RedirectResponse
     {
-        $this->authorizeOwner($business);
+        $business = Business::where('user_id', auth()->id())->oldest()->first()
+            ?? new Business(['user_id' => auth()->id()]);
+        $this->fill($business, $request);
 
+        return redirect('/nalog/biznis/profil')->with('status', $this->message($business));
+    }
+
+    public function redoslijedGalerije(\Illuminate\Http\Request $request): RedirectResponse
+    {
+        $business = Business::where('user_id', auth()->id())->oldest()->firstOrFail();
+        $ids = collect($request->validate(['redoslijed' => ['required', 'array'], 'redoslijed.*' => ['integer']])['redoslijed']);
+        $vlastiti = $business->getMedia('galerija')->pluck('id');
+
+        abort_unless($ids->diff($vlastiti)->isEmpty(), 403);
+        Media::setNewOrder($ids->all());
+
+        return back();
+    }
+
+    public function mediji(): Response
+    {
+        $business = Business::where('user_id', auth()->id())->oldest()->first();
+
+        return Inertia::render('account/BiznisMediji', [
+            'objava' => $business ? [
+                'objavljeno' => $business->status === ContentStatus::Objavljeno,
+                'galerija' => $this->podaci($business)['galerija'],
+            ] : null,
+        ]);
+    }
+
+    public function dodajMedije(\Illuminate\Http\Request $request): RedirectResponse
+    {
+        $business = Business::where('user_id', auth()->id())->oldest()->firstOrFail();
+        $request->validate([
+            'galerija' => ['required', 'array', 'max:'.max(0, 18 - $business->getMedia('galerija')->count() - $business->getMedia('galerija_pending')->count())],
+            'galerija.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        $kolekcija = $business->status === ContentStatus::Objavljeno ? 'galerija_pending' : 'galerija';
+        foreach ($request->file('galerija') as $file) {
+            $business->addMedia($file)->toMediaCollection($kolekcija);
+        }
+
+        if ($kolekcija === 'galerija_pending' && $business->pending === null) {
+            $business->pending = $this->pendingPayload($this->podaci($business));
+            $business->save();
+            $this->obavijestiOrg($business, true);
+        }
+
+        return back()->with('status', $kolekcija === 'galerija_pending'
+            ? 'Fotografije su poslane na odobrenje.'
+            : 'Fotografije su dodane u galeriju.');
+    }
+
+    protected function podaci(Business $business): array
+    {
         $imaPending = $business->pending !== null;
 
         $data = $business->pending ?? [
@@ -87,27 +176,26 @@ class BiznisObjaveController extends Controller
             'lng' => $business->lng,
         ];
 
-        $galerijaPending = $imaPending && $business->getMedia('galerija_pending')->isNotEmpty();
-        $galerija = $galerijaPending
-            ? $business->getMedia('galerija_pending')
-            : $business->getMedia('galerija');
+        $url = fn (Media $m) => str_ends_with($m->collection_name, '_pending')
+            ? \App\Http\Controllers\SecureMediaController::url($m)
+            : $m->getUrl();
 
-        return Inertia::render('account/BiznisObjavaForm', [
-            'objava' => array_merge($data, [
-                'id' => $business->id,
-                'status' => $business->status->badge(),
-                'objavljeno' => $business->status === ContentStatus::Objavljeno,
-                'imaPending' => $imaPending,
-                'vraceno' => $business->pending_reason,
-                'naslovna' => $imaPending && ($mp = $business->getFirstMedia('naslovna_pending'))
-                    ? \App\Http\Controllers\SecureMediaController::url($mp)
-                    : ($business->getFirstMediaUrl('naslovna') ?: null),
-                'galerija' => $galerija->map(fn (Media $m) => [
-                    'id' => $m->id,
-                    'src' => $galerijaPending ? \App\Http\Controllers\SecureMediaController::url($m) : $m->getUrl(),
-                ])->all(),
-            ]),
-            'kategorije' => $this->categories(),
+        return array_merge($data, [
+            'id' => $business->id,
+            'status' => $business->status->badge(),
+            'statusLabel' => $business->status->getLabel(),
+            'objavljeno' => $business->status === ContentStatus::Objavljeno,
+            'imaPending' => $imaPending,
+            'vraceno' => $business->pending_reason,
+            'razlogOdbijanja' => $business->status === ContentStatus::Odbijeno ? $business->rejection_reason : null,
+            'objavljenoDatum' => $business->published_at?->format('d.m.Y.'),
+            'izmijenjeno' => $business->updated_at?->format('d.m.Y.'),
+            'javniUrl' => $business->status === ContentStatus::Objavljeno ? \App\Support\ResourceUrls::detail($business) : null,
+            'logo' => ($ml = $business->getFirstMedia('logo_pending')) ? $url($ml) : ($business->getFirstMediaUrl('logo') ?: null),
+            'naslovna' => ($mp = $business->getFirstMedia('naslovna_pending')) ? $url($mp) : ($business->getFirstMediaUrl('naslovna') ?: null),
+            'galerija' => $business->getMedia('galerija')->map(fn (Media $m) => ['id' => $m->id, 'src' => $m->getUrl(), 'naCekanju' => false])
+                ->concat($business->getMedia('galerija_pending')->map(fn (Media $m) => ['id' => $m->id, 'src' => $url($m), 'naCekanju' => true]))
+                ->values()->all(),
         ]);
     }
 
@@ -165,6 +253,10 @@ class BiznisObjaveController extends Controller
             $business->addMediaFromRequest('naslovna')->toMediaCollection('naslovna');
         }
 
+        if ($request->hasFile('logo')) {
+            $business->addMediaFromRequest('logo')->toMediaCollection('logo');
+        }
+
         foreach ($request->file('galerija', []) as $file) {
             $business->addMedia($file)->toMediaCollection('galerija');
         }
@@ -199,6 +291,10 @@ class BiznisObjaveController extends Controller
             $business->addMediaFromRequest('naslovna')->toMediaCollection('naslovna_pending');
         }
 
+        if ($request->hasFile('logo')) {
+            $business->addMediaFromRequest('logo')->toMediaCollection('logo_pending');
+        }
+
         foreach ($request->file('galerija', []) as $file) {
             $business->addMedia($file)->toMediaCollection('galerija_pending');
         }
@@ -221,8 +317,16 @@ class BiznisObjaveController extends Controller
         return Category::where('type', 'domace')
             ->orderBy('label')
             ->get()
-            ->map(fn (Category $c) => ['value' => $c->id, 'label' => $c->label])
+            ->map(fn (Category $c) => ['value' => $c->id, 'label' => $c->label, 'icon' => $c->icon])
             ->all();
+    }
+
+    public function destroy(Business $business): RedirectResponse
+    {
+        $this->authorizeOwner($business);
+        $business->delete();
+
+        return redirect('/nalog/biznis/objave')->with('status', 'Objava je obrisana.');
     }
 
     protected function authorizeOwner(Business $business): void

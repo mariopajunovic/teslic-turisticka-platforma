@@ -27,6 +27,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(RegisterResponseContract::class, RegisterResponse::class);
+        $this->app->singleton(\Laravel\Fortify\Contracts\VerifyEmailResponse::class, \App\Http\Responses\VerifyEmailResponse::class);
     }
 
     /**

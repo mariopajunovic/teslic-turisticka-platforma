@@ -10,7 +10,6 @@ use App\Http\Controllers\ProcurementController;
 use App\Http\Controllers\Nalog\AutorStoryController;
 use App\Http\Controllers\Nalog\BiznisAdController;
 use App\Http\Controllers\Nalog\BiznisObjaveController;
-use App\Http\Controllers\Nalog\BiznisProfilController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\StoryController;
 use Illuminate\Support\Facades\Route;
@@ -56,8 +55,18 @@ $public = function (string $lang) use ($slugPattern, $parentPattern) {
     Route::get('/registracija', fn () => Inertia::render('RegisterChoice', ['seo' => \App\Support\Seo::make($tr('seo.register'), $tr('seo.registerDesc'), url()->current())]))->name('registracija');
     Route::get('/zaboravljena-lozinka', fn () => Inertia::render('ForgotPassword', ['seo' => \App\Support\Seo::make($tr('seo.forgotPassword'), $tr('seo.forgotPasswordDesc'), url()->current())]))->name('zaboravljena-lozinka');
     Route::get('/pretraga', [\App\Http\Controllers\SearchController::class, 'index'])->name('pretraga');
+    Route::get('/nalog-na-odobrenju', fn () => Inertia::render('StatusPanel', [
+        'ikona' => 'hourglass', 'ton' => 'warning', 'naslov' => 'acc.pendingAccountTitle', 'tekst' => 'acc.pendingAccountText',
+        'dugme' => ['label' => 'acc.backHome', 'url' => '/', 'ikona' => 'arrow-left'],
+    ]))->name('nalog.na-odobrenju');
+    Route::get('/nalog-blokiran', fn () => Inertia::render('StatusPanel', [
+        'ikona' => 'lock', 'ton' => 'error', 'naslov' => 'acc.blockedTitle', 'tekst' => 'acc.blockedText',
+        'dugme' => ['label' => 'acc.contactAdmin', 'url' => '/kontakt', 'ikona' => 'mail'],
+    ]))->name('nalog.blokiran');
 
     Route::middleware('auth')->prefix('nalog')->group(function () {
+        Route::put('postavke', [\App\Http\Controllers\Nalog\PostavkeController::class, 'update'])->name('nalog.postavke');
+
         Route::post('medij', [\App\Http\Controllers\Nalog\MedijController::class, 'store'])
             ->middleware('throttle:20,1')
             ->name('nalog.medij');
@@ -69,22 +78,28 @@ $public = function (string $lang) use ($slugPattern, $parentPattern) {
             Route::post('autor/price', [AutorStoryController::class, 'store']);
             Route::get('autor/price/{story}/uredi', [AutorStoryController::class, 'edit'])->name('nalog.autor.uredi');
             Route::put('autor/price/{story}', [AutorStoryController::class, 'update']);
+            Route::delete('autor/price/{story}', [AutorStoryController::class, 'destroy']);
+            Route::delete('autor/price/medij/{media}', [AutorStoryController::class, 'destroyMedia']);
             Route::get('autor/profil', [\App\Http\Controllers\Nalog\AutorProfilController::class, 'edit'])->name('nalog.autor.profil');
             Route::post('autor/profil', [\App\Http\Controllers\Nalog\AutorProfilController::class, 'update']);
-            Route::get('autor/postavke', fn () => Inertia::render('account/AutorPostavke'))->name('nalog.autor.postavke');
+            Route::get('autor/postavke', [\App\Http\Controllers\Nalog\PostavkeController::class, 'edit'])->name('nalog.autor.postavke');
         });
 
         Route::middleware('role:biznis')->group(function () {
             Route::get('biznis/pregled', [BiznisObjaveController::class, 'pregled'])->name('nalog.biznis.pregled');
 
-            Route::get('biznis/profil', fn () => redirect('/nalog/biznis/postavke'));
-            Route::post('biznis/profil', [BiznisProfilController::class, 'update']);
+            Route::get('biznis/profil', [BiznisObjaveController::class, 'profil'])->name('nalog.biznis.profil');
+            Route::post('biznis/profil', [BiznisObjaveController::class, 'sacuvajProfil']);
+            Route::post('biznis/profil/galerija/redoslijed', [BiznisObjaveController::class, 'redoslijedGalerije']);
+            Route::get('biznis/mediji', [BiznisObjaveController::class, 'mediji'])->name('nalog.biznis.mediji');
+            Route::post('biznis/mediji', [BiznisObjaveController::class, 'dodajMedije']);
 
             Route::get('biznis/objave', [BiznisObjaveController::class, 'index'])->name('nalog.biznis.objave');
             Route::get('biznis/objave/nova', [BiznisObjaveController::class, 'create'])->name('nalog.biznis.objave.nova');
             Route::post('biznis/objave', [BiznisObjaveController::class, 'store']);
             Route::get('biznis/objave/{business}/uredi', [BiznisObjaveController::class, 'edit'])->name('nalog.biznis.objave.uredi');
             Route::post('biznis/objave/{business}', [BiznisObjaveController::class, 'update']);
+            Route::delete('biznis/objave/{business}', [BiznisObjaveController::class, 'destroy']);
             Route::delete('biznis/objave/medij/{media}', [BiznisObjaveController::class, 'destroyMedia']);
 
             Route::get('biznis/oglasi', [BiznisAdController::class, 'index'])->name('nalog.biznis.oglasi');
@@ -92,14 +107,18 @@ $public = function (string $lang) use ($slugPattern, $parentPattern) {
             Route::post('biznis/oglasi', [BiznisAdController::class, 'store']);
             Route::get('biznis/oglasi/{ad}/uredi', [BiznisAdController::class, 'edit'])->name('nalog.biznis.oglasi.uredi');
             Route::put('biznis/oglasi/{ad}', [BiznisAdController::class, 'update']);
+            Route::delete('biznis/oglasi/{ad}', [BiznisAdController::class, 'destroy']);
+            Route::delete('biznis/oglasi/medij/{media}', [BiznisAdController::class, 'destroyMedia']);
 
             Route::get('biznis/dogadjaji', [\App\Http\Controllers\Nalog\BiznisDogadjajController::class, 'index'])->name('nalog.biznis.dogadjaji');
             Route::get('biznis/dogadjaji/novi', [\App\Http\Controllers\Nalog\BiznisDogadjajController::class, 'create'])->name('nalog.biznis.dogadjaji.novi');
             Route::post('biznis/dogadjaji', [\App\Http\Controllers\Nalog\BiznisDogadjajController::class, 'store']);
             Route::get('biznis/dogadjaji/{event}/uredi', [\App\Http\Controllers\Nalog\BiznisDogadjajController::class, 'edit'])->name('nalog.biznis.dogadjaji.uredi');
             Route::put('biznis/dogadjaji/{event}', [\App\Http\Controllers\Nalog\BiznisDogadjajController::class, 'update']);
+            Route::delete('biznis/dogadjaji/{event}', [\App\Http\Controllers\Nalog\BiznisDogadjajController::class, 'destroy']);
+            Route::delete('biznis/dogadjaji/medij/{media}', [\App\Http\Controllers\Nalog\BiznisDogadjajController::class, 'destroyMedia']);
 
-            Route::get('biznis/postavke', [BiznisProfilController::class, 'edit'])->name('nalog.biznis.postavke');
+            Route::get('biznis/postavke', [\App\Http\Controllers\Nalog\PostavkeController::class, 'edit'])->name('nalog.biznis.postavke');
         });
     });
 

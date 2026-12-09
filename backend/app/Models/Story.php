@@ -83,11 +83,36 @@ class Story extends Model implements HasMedia
         ]);
     }
 
+    public function veze(): array
+    {
+        $mapa = ['biznis' => Business::class, 'lokacija' => Location::class, 'dogadjaj' => Event::class];
+        $linkovi = ContentLink::where('source_type', self::class)->where('source_id', $this->id)->get();
+
+        return collect($mapa)->map(fn ($klasa) => $linkovi->firstWhere('target_type', $klasa)?->target_id)->all();
+    }
+
+    public function sinhronizujVeze(array $veze): void
+    {
+        $mapa = ['biznis' => Business::class, 'lokacija' => Location::class, 'dogadjaj' => Event::class];
+
+        foreach ($mapa as $kljuc => $klasa) {
+            ContentLink::where('source_type', self::class)->where('source_id', $this->id)->where('target_type', $klasa)->delete();
+
+            if (! empty($veze[$kljuc])) {
+                ContentLink::create(['source_type' => self::class, 'source_id' => $this->id, 'target_type' => $klasa, 'target_id' => (int) $veze[$kljuc]]);
+            }
+        }
+    }
+
     /** Odobri izmjene na čekanju: prelij u živa polja, promoviši staging medije, obriši pending. */
     public function primijeniPending(): void
     {
         if (! $this->pending) {
             return;
+        }
+
+        if (array_key_exists('veze', $this->pending)) {
+            $this->sinhronizujVeze((array) $this->pending['veze']);
         }
 
         $this->popuniIz($this->pending);

@@ -102,6 +102,7 @@ class KorisniciController extends Controller
             UserRole::Biznis => [
                 $this->section('biznisi', 'Biznisi', Business::class, $korisnik->id, $stranica('biznisi')),
                 $this->section('oglasi', 'Oglasi', Ad::class, $korisnik->id, $stranica('oglasi')),
+                $this->section('dogadjaji', 'Događaji', \App\Models\Event::class, $korisnik->id, $stranica('dogadjaji')),
                 $this->section('objave', 'Objave', News::class, $korisnik->id, $stranica('objave')),
             ],
             UserRole::Autor => [
@@ -112,6 +113,7 @@ class KorisniciController extends Controller
 
         return Inertia::render('Korisnici/Detalji', [
             'korisnik' => $this->detail($korisnik),
+            'profilIzmjene' => $this->profilIzmjene($korisnik),
             'sekcije' => $sekcije,
             'logovi' => $this->logs($korisnik, $stranica('log')),
         ]);
@@ -205,9 +207,62 @@ class KorisniciController extends Controller
         return back()->with('status', 'Korisnik „'.$ime.'" je trajno obrisan.');
     }
 
+    public function odobriProfil(User $korisnik): RedirectResponse
+    {
+        $korisnik->primijeniProfil();
+        $korisnik->notify(new \App\Notifications\AutorProfilModeracija(true));
+
+        return back(303)->with('status', 'Izmjene profila su odobrene.');
+    }
+
+    public function vratiProfil(Request $request, User $korisnik): RedirectResponse
+    {
+        $data = $request->validate(['pending_reason' => ['required', 'string', 'max:1000']]);
+        $korisnik->vratiProfil($data['pending_reason']);
+        $korisnik->notify(new \App\Notifications\AutorProfilModeracija(false, $data['pending_reason']));
+
+        return back(303)->with('status', 'Izmjene profila su vraćene autoru na doradu.');
+    }
+
+    public function odbijProfil(User $korisnik): RedirectResponse
+    {
+        $korisnik->odbaciProfil();
+
+        return back(303)->with('status', 'Izmjene profila su odbijene.');
+    }
+
+    protected function profilIzmjene(User $korisnik): ?array
+    {
+        if ($korisnik->profil_pending_status !== 'poslano') {
+            return null;
+        }
+
+        $p = (array) $korisnik->profil_pending;
+        $diff = collect([
+            ['polje' => 'Ime i prezime', 'staro' => (string) $korisnik->name, 'novo' => (string) ($p['name'] ?? '')],
+            ['polje' => 'Biografija', 'staro' => trim(strip_tags((string) $korisnik->bio)), 'novo' => trim(strip_tags((string) ($p['bio'] ?? '')))],
+        ])->filter(fn ($r) => $r['staro'] !== $r['novo']);
+
+        $avatar = $korisnik->getFirstMedia('avatar_pending');
+        if ($avatar) {
+            $diff->push(['polje' => 'Fotografija', 'staro' => $korisnik->getFirstMedia('avatar') ? 'Postojeća fotografija' : '', 'novo' => 'Nova fotografija']);
+        }
+
+        return [
+            'diff' => $diff->values()->all(),
+            'naslovnaNova' => $avatar ? \App\Http\Controllers\SecureMediaController::url($avatar) : null,
+            'vraceno' => $korisnik->profil_pending_reason,
+        ];
+    }
+
     public function odobri(User $korisnik): RedirectResponse
     {
+        $bioNaOdobrenju = $korisnik->status === 'na_odobrenju';
         $korisnik->update(['status' => 'aktivan']);
+
+        if ($bioNaOdobrenju) {
+            $korisnik->notify(new \App\Notifications\KorisnikNalogOdobren);
+        }
 
         return back()->with('status', 'Korisnik je odobren.');
     }

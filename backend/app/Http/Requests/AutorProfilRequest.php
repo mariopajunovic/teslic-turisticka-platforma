@@ -15,8 +15,9 @@ class AutorProfilRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'bio' => ['nullable', 'string', 'max:1000'],
-            'avatar' => ['nullable', 'image', 'max:10240'],
+            'bio' => ['nullable', 'string', 'max:500'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'action' => ['required', 'in:nacrt,posalji'],
         ];
     }
 }

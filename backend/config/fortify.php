@@ -166,6 +166,7 @@ return [
         Features::resetPasswords(),
         Features::updateProfileInformation(),
         Features::updatePasswords(),
+        Features::emailVerification(),
     ],
 
 ];

@@ -222,7 +222,6 @@ abstract class AdminResourceController extends Controller
     {
         $stavka = $this->find($id);
         $workflow->approve($stavka);
-        $stavka->user?->notify(new \App\Notifications\ContentStatusChanged($stavka));
 
         return back(303)->with('status', $this->nazivJednine().' je odobren i objavljen.');
     }
@@ -232,7 +231,6 @@ abstract class AdminResourceController extends Controller
         $data = $request->validate(['rejection_reason' => ['required', 'string', 'max:1000']]);
         $stavka = $this->find($id);
         $workflow->reject($stavka, $data['rejection_reason']);
-        $stavka->user?->notify(new \App\Notifications\ContentStatusChanged($stavka));
 
         return back(303)->with('status', $this->nazivJednine().' je odbijen.');
     }

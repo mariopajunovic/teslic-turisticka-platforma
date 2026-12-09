@@ -53,7 +53,7 @@ class KorisniciAdminTest extends TestCase
                 ->component('Korisnici/Detalji')
                 ->where('korisnik.ime', 'Marko Đukić')
                 ->where('korisnik.ulogaKljuc', 'biznis')
-                ->has('sekcije', 3)
+                ->has('sekcije', 4)
                 ->where('sekcije.0.key', 'biznisi')
                 ->where('sekcije.0.total', 0)
                 ->has('sekcije.0.items')

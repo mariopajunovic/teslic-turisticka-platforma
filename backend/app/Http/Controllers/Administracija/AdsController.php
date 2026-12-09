@@ -8,6 +8,11 @@ use Illuminate\Support\Str;
 
 class AdsController extends AdminResourceController
 {
+    protected function pendingPolja(): array
+    {
+        return ['naslov' => 'Naslov', 'izdavac' => 'Izdavač', 'lokacija' => 'Lokacija', 'rok' => 'Rok važenja', 'opis_dug' => 'Opis'];
+    }
+
     protected function model(): string
     {
         return Ad::class;

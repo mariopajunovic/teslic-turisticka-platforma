@@ -12,11 +12,12 @@ use App\Notifications\OrgSadrzajNaOdobrenju;
 use App\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Tests\Concerns\KategorijeNaloga;
 use Tests\TestCase;
 
 class OrgNotifikacijeTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, KategorijeNaloga;
 
     protected function setUp(): void
     {
@@ -64,7 +65,8 @@ class OrgNotifikacijeTest extends TestCase
 
         $this->actingAs($u)->post("/nalog/biznis/objave/{$b->id}", [
             'naslov' => 'Poslani biznis',
-            'action' => 'posalji',
+
+            'category_id' => $this->kategorijaId('domace'),            'action' => 'posalji',
         ])->assertRedirect();
 
         Notification::assertSentOnDemand(OrgSadrzajNaOdobrenju::class);

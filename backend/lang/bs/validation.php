@@ -142,5 +142,16 @@ return [
         ],
     ],
 
-    'attributes' => [],
+    'attributes' => [
+        'current_password' => 'trenutna lozinka',
+        'password' => 'lozinka',
+        'password_confirmation' => 'potvrda lozinke',
+        'email' => 'e-mail',
+        'name' => 'ime',
+        'naslov' => 'naslov',
+        'datum' => 'datum',
+        'category_id' => 'kategorija',
+        'naslovna' => 'naslovna fotografija',
+        'galerija.*' => 'fotografija galerije',
+    ],
 ];

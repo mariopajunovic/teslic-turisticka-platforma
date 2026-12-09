@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class EventsController extends AdminResourceController
 {
+    protected function pendingPolja(): array
+    {
+        return ['naslov' => 'Naslov', 'datum' => 'Datum', 'vrijeme' => 'Vrijeme', 'lokacija' => 'Lokacija', 'organizator' => 'Organizator', 'opis_dug' => 'Opis'];
+    }
+
     protected function model(): string
     {
         return Event::class;

@@ -4,53 +4,72 @@ namespace App\Http\Controllers\Nalog;
 
 use App\Enums\ContentStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Nalog\Concerns\VlasnickiSadrzaj;
 use App\Http\Requests\StoryRequest;
+use App\Models\Business;
 use App\Models\Category;
+use App\Models\Event;
+use App\Models\Location;
 use App\Models\Story;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class AutorStoryController extends Controller
 {
+    use VlasnickiSadrzaj;
+
     public function index(): Response
     {
-        $price = Story::where('user_id', auth()->id())
-            ->latest()
-            ->get()
-            ->map(fn (Story $s) => [
-                'id' => $s->id,
-                'naslov' => $s->naslov,
-                'meta' => $s->status->getLabel().' · '.($s->datum?->format('d.m.Y.') ?? ''),
-                'status' => $s->status->badge(),
-                'reason' => $s->status === ContentStatus::Odbijeno ? $s->rejection_reason : null,
-                'pendingStanje' => $s->pending === null ? null : ($s->pending_reason ? 'vraceno' : 'na_cekanju'),
-                'pendingRazlog' => $s->pending_reason,
-                'editUrl' => "/nalog/autor/price/{$s->id}/uredi",
-            ]);
-
-        return Inertia::render('account/AutorPrice', ['price' => $price]);
+        return Inertia::render('account/AutorPrice', ['price' => $this->redovi()]);
     }
 
     public function pregled(): Response
     {
-        $price = Story::where('user_id', auth()->id())->get();
+        $redovi = collect($this->redovi());
 
         return Inertia::render('account/AutorPregled', [
             'korisnik' => auth()->user()->name,
             'stats' => [
-                'ukupno' => $price->count(),
-                'objavljeno' => $price->where('status', ContentStatus::Objavljeno)->count(),
-                'naCekanju' => $price->where('status', ContentStatus::Poslano)->count(),
-                'nacrt' => $price->where('status', ContentStatus::Nacrt)->count(),
-                'odbijeno' => $price->where('status', ContentStatus::Odbijeno)->count(),
+                'objavljeno' => $redovi->where('stanje', 'objavljeno')->count(),
+                'naCekanju' => $redovi->where('stanje', 'na_cekanju')->count(),
+                'paznja' => $redovi->where('stanje', 'paznja')->count(),
+                'nacrt' => $redovi->where('stanje', 'nacrt')->count(),
             ],
-            'odbijeni' => $price->where('status', ContentStatus::Odbijeno)->map(fn (Story $s) => [
-                'naslov' => $s->naslov,
-                'razlog' => $s->rejection_reason,
-                'editUrl' => "/nalog/autor/price/{$s->id}/uredi",
-            ])->values()->all(),
+            'paznja' => $redovi->where('stanje', 'paznja')->values()->all(),
         ]);
+    }
+
+    protected function redovi(): array
+    {
+        return Story::where('user_id', auth()->id())
+            ->latest('updated_at')
+            ->get()
+            ->map(function (Story $s) {
+                $vraceno = $s->pending !== null && $s->pending_reason;
+
+                return [
+                    'id' => $s->id,
+                    'naslov' => (string) $s->naslov,
+                    'tip' => $s->status === ContentStatus::Nacrt ? 'acc.statDraft' : 'acc.typeStory',
+                    'datum' => $s->updated_at?->format('d.m.Y.'),
+                    'stanje' => match (true) {
+                        $s->status === ContentStatus::Odbijeno || $vraceno => 'paznja',
+                        $s->status === ContentStatus::Poslano || $s->pending !== null => 'na_cekanju',
+                        $s->status === ContentStatus::Nacrt => 'nacrt',
+                        default => 'objavljeno',
+                    },
+                    'status' => $s->status->badge(),
+                    'thumb' => $s->getFirstMediaUrl('naslovna') ?: null,
+                    'reason' => $s->status === ContentStatus::Odbijeno ? $s->rejection_reason : null,
+                    'pendingStanje' => $s->pending === null ? null : ($s->pending_reason ? 'vraceno' : 'na_cekanju'),
+                    'pendingRazlog' => $s->pending_reason,
+                    'editUrl' => "/nalog/autor/price/{$s->id}/uredi",
+                    'deleteUrl' => "/nalog/autor/price/{$s->id}",
+                ];
+            })
+            ->all();
     }
 
     public function create(): Response
@@ -58,6 +77,7 @@ class AutorStoryController extends Controller
         return Inertia::render('account/AutorNovaPrica', [
             'story' => null,
             'kategorije' => $this->categories(),
+            'opcije' => $this->opcije(),
         ]);
     }
 
@@ -70,16 +90,14 @@ class AutorStoryController extends Controller
             'category_id' => $story->category_id,
             'izvod' => $story->izvod,
             'sadrzaj' => $story->sadrzaj,
+            'veze' => $story->veze(),
         ];
+        $data['veze'] ??= $story->veze();
 
         return Inertia::render('account/AutorNovaPrica', [
-            'story' => array_merge($data, [
-                'id' => $story->id,
-                'objavljeno' => $story->status === ContentStatus::Objavljeno,
-                'imaPending' => $story->pending !== null,
-                'vraceno' => $story->pending_reason,
-            ]),
+            'story' => array_merge($data, ['id' => $story->id], $this->medijiPodaci($story)),
             'kategorije' => $this->categories(),
+            'opcije' => $this->opcije(),
         ]);
     }
 
@@ -99,47 +117,44 @@ class AutorStoryController extends Controller
         return redirect('/nalog/autor/price')->with('status', $this->message($story));
     }
 
+    public function destroy(Story $story): RedirectResponse
+    {
+        $this->authorizeOwner($story);
+        $story->delete();
+
+        return redirect('/nalog/autor/price')->with('status', 'Priča je obrisana.');
+    }
+
+    public function destroyMedia(Media $media): RedirectResponse
+    {
+        return $this->obrisiMedij($media, Story::class);
+    }
+
     protected function fill(Story $story, StoryRequest $request): void
     {
         $data = $request->validated();
+        $veze = $data['veze'] ?? [];
 
-        // Izmjena već objavljene priče -> ide na moderaciju; živa verzija ostaje aktivna.
         if ($story->exists && $story->status === ContentStatus::Objavljeno) {
-            $story->pending = $this->pendingPayload($data);
+            $story->pending = collect($data)->only(['naslov', 'category_id', 'izvod', 'sadrzaj'])->put('veze', $veze)->all();
             $story->pending_reason = null;
             $story->save();
-            $this->obavijestiOrg($story, true);
+            $this->dodajMedije($story, $request, '_pending');
+            $this->obavijestiOrg($story, 'Priča', true);
 
             return;
         }
 
         $story->popuniIz($data);
         $story->status = $data['action'] === 'posalji' ? ContentStatus::Poslano : ContentStatus::Nacrt;
-
-        if (! $story->datum) {
-            $story->datum = now();
-        }
-
+        $story->datum ??= now();
         $story->save();
+        $story->sinhronizujVeze($veze);
+        $this->dodajMedije($story, $request, '');
 
         if ($story->status === ContentStatus::Poslano) {
-            $this->obavijestiOrg($story, false);
+            $this->obavijestiOrg($story, 'Priča', false);
         }
-    }
-
-    protected function obavijestiOrg(Story $story, bool $izmjena): void
-    {
-        \App\Support\OrgNotifier::send(new \App\Notifications\OrgSadrzajNaOdobrenju(
-            'Priča',
-            (string) $story->naslov,
-            (string) (auth()->user()->name ?? ''),
-            $izmjena,
-        ));
-    }
-
-    protected function pendingPayload(array $data): array
-    {
-        return collect($data)->only(['naslov', 'category_id', 'izvod', 'sadrzaj'])->all();
     }
 
     protected function message(Story $story): string
@@ -160,6 +175,17 @@ class AutorStoryController extends Controller
             ->get()
             ->map(fn (Category $c) => ['value' => $c->id, 'label' => $c->label])
             ->all();
+    }
+
+    protected function opcije(): array
+    {
+        $lista = fn ($upit) => $upit->get()->map(fn ($m) => ['value' => $m->id, 'label' => (string) $m->naslov])->sortBy('label')->values()->all();
+
+        return [
+            'biznisi' => $lista(Business::where('status', ContentStatus::Objavljeno)),
+            'lokacije' => $lista(Location::where('status', ContentStatus::Objavljeno)),
+            'dogadjaji' => $lista(Event::where('status', ContentStatus::Objavljeno)->whereDate('datum', '>=', now()->subMonths(6))),
+        ];
     }
 
     protected function authorizeOwner(Story $story): void

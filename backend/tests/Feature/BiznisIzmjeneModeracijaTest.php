@@ -7,11 +7,12 @@ use App\Models\Admin;
 use App\Models\Business;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\KategorijeNaloga;
 use Tests\TestCase;
 
 class BiznisIzmjeneModeracijaTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, KategorijeNaloga;
 
     protected function admin(): Admin
     {
@@ -55,7 +56,8 @@ class BiznisIzmjeneModeracijaTest extends TestCase
 
         $this->actingAs($u)->post("/nalog/biznis/objave/{$b->id}", [
             'naslov' => 'Novi naziv',
-            'action' => 'posalji',
+
+            'category_id' => $this->kategorijaId('domace'),            'action' => 'posalji',
         ])->assertRedirect();
 
         $b->refresh();

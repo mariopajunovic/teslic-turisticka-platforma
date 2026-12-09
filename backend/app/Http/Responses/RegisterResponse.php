@@ -11,9 +11,6 @@ class RegisterResponse implements RegisterResponseContract
     {
         Auth::guard(config('fortify.guard'))->logout();
 
-        return redirect('/prijava')->with(
-            'status',
-            'Registracija je uspješna. Nalog čeka odobrenje administratora prije prve prijave.'
-        );
+        return redirect('/nalog-na-odobrenju');
     }
 }

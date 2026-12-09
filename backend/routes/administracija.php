@@ -59,6 +59,9 @@ Route::middleware(['auth:admin', EnsureTwoFactor::class])->group(function () {
         Route::get('/korisnici/{korisnik}', [KorisniciController::class, 'show'])->name('korisnici.show');
         Route::put('/korisnici/{korisnik}', [KorisniciController::class, 'update'])->name('korisnici.update');
         Route::post('/korisnici/{korisnik}/odobri', [KorisniciController::class, 'odobri'])->name('korisnici.odobri');
+        Route::post('/korisnici/{korisnik}/odobri-izmjene', [KorisniciController::class, 'odobriProfil'])->name('korisnici.odobri-izmjene');
+        Route::post('/korisnici/{korisnik}/vrati-izmjene', [KorisniciController::class, 'vratiProfil'])->name('korisnici.vrati-izmjene');
+        Route::post('/korisnici/{korisnik}/odbij-izmjene', [KorisniciController::class, 'odbijProfil'])->name('korisnici.odbij-izmjene');
         Route::post('/korisnici/{korisnik}/blokiraj', [KorisniciController::class, 'blokiraj'])->name('korisnici.blokiraj');
         Route::post('/korisnici/{korisnik}/odblokiraj', [KorisniciController::class, 'odblokiraj'])->name('korisnici.odblokiraj');
         Route::post('/korisnici/{korisnik}/reset-lozinke', [KorisniciController::class, 'resetLozinke'])->name('korisnici.reset-lozinke');

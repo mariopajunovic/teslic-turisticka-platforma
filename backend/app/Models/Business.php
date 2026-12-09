@@ -148,6 +148,7 @@ class Business extends Model implements HasMedia
         $this->addMediaCollection('naslovna')->singleFile();
         $this->addMediaCollection('galerija');
         $this->addMediaCollection('naslovna_pending')->useDisk('local')->singleFile();
+        $this->addMediaCollection('logo_pending')->useDisk('local')->singleFile();
         $this->addMediaCollection('galerija_pending')->useDisk('local');
     }
 
@@ -210,6 +211,11 @@ class Business extends Model implements HasMedia
         foreach ($this->getMedia('galerija_pending') as $m) {
             $m->move($this, 'galerija', 'public');
         }
+
+        if ($logo = $this->getFirstMedia('logo_pending')) {
+            $this->clearMediaCollection('logo');
+            $logo->move($this, 'logo', 'public');
+        }
     }
 
     /** Vrati izmjene vlasniku na doradu: zadrži pending, zapiši razlog (živa verzija netaknuta). */
@@ -231,6 +237,7 @@ class Business extends Model implements HasMedia
         $this->save();
         $this->clearMediaCollection('naslovna_pending');
         $this->clearMediaCollection('galerija_pending');
+        $this->clearMediaCollection('logo_pending');
     }
 
     public function scopeObjavljeno(Builder $query): Builder

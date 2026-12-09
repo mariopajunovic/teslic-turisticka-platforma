@@ -96,6 +96,12 @@ import {
   Save,
   BadgeCheck,
   Gift,
+  LayoutDashboard,
+  ImagePlus,
+  MailCheck,
+  MailWarning,
+  RefreshCw,
+  Circle,
 } from 'lucide-vue-next'
 
 export const icons = {
@@ -196,4 +202,10 @@ export const icons = {
   'pen-tool': PenTool,
   'clock-3': Clock3,
   save: Save,
+  'layout-dashboard': LayoutDashboard,
+  'image-plus': ImagePlus,
+  'mail-check': MailCheck,
+  'mail-warning': MailWarning,
+  'refresh-cw': RefreshCw,
+  circle: Circle,
 }

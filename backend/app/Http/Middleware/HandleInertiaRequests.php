@@ -72,6 +72,9 @@ class HandleInertiaRequests extends Middleware
                     'name' => $user->name,
                     'email' => $user->email,
                     'role' => $user->role?->value,
+                    'initials' => collect(preg_split('/\s+/u', trim((string) $user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode(''),
+                    'avatar' => method_exists($user, 'getFirstMediaUrl') ? ($user->getFirstMediaUrl('avatar') ?: null) : null,
+                    'emailVerified' => $user->email_verified_at !== null,
                 ] : null,
             ],
             'flash' => [

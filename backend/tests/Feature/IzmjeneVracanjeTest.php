@@ -9,11 +9,12 @@ use App\Models\User;
 use App\Notifications\IzmjeneVracene;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Tests\Concerns\KategorijeNaloga;
 use Tests\TestCase;
 
 class IzmjeneVracanjeTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, KategorijeNaloga;
 
     protected function admin(): Admin
     {
@@ -163,7 +164,8 @@ class IzmjeneVracanjeTest extends TestCase
 
         $this->actingAs($u)->post("/nalog/biznis/objave/{$b->id}", [
             'naslov' => 'Ispravljeni naziv',
-            'action' => 'posalji',
+
+            'category_id' => $this->kategorijaId('domace'),            'action' => 'posalji',
         ])->assertRedirect();
 
         $b->refresh();

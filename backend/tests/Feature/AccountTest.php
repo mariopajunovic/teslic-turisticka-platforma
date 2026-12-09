@@ -10,11 +10,12 @@ use App\Models\User;
 use App\Notifications\ContentStatusChanged;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Tests\Concerns\KategorijeNaloga;
 use Tests\TestCase;
 
 class AccountTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, KategorijeNaloga;
 
     protected function user(string $role): User
     {
@@ -54,6 +55,7 @@ class AccountTest extends TestCase
             'naslov' => 'Moja prva priča',
             'izvod' => 'Kratak izvod.',
             'sadrzaj' => 'Sadržaj priče.',
+            'category_id' => $this->kategorijaId('price'),
             'action' => 'posalji',
         ])->assertRedirect('/nalog/autor/price');
 
@@ -62,17 +64,28 @@ class AccountTest extends TestCase
         $this->assertSame(ContentStatus::Poslano, $story->status);
     }
 
-    public function test_biznis_uredjuje_profil_naloga(): void
+    public function test_biznis_moj_profil_kreira_pa_salje_subjekt(): void
     {
         $biznis = $this->user('biznis');
 
         $this->actingAs($biznis)->post('/nalog/biznis/profil', [
-            'name' => 'Pčelarstvo Đukić',
-            'telefon' => '065/111-222',
-            'bio' => 'Domaći med.',
-        ])->assertRedirect('/nalog/biznis/postavke');
+            'naslov' => 'Pčelarstvo Đukić',
+            'opis' => 'Domaći med.',
+            'radno_vrijeme' => [['zatvoreno' => false, 'od' => '08:00', 'do' => '16:00']],
+            'action' => 'nacrt',
+        ])->assertRedirect('/nalog/biznis/profil');
 
-        $this->assertSame('Domaći med.', $biznis->fresh()->bio);
+        $b = Business::where('user_id', $biznis->id)->first();
+        $this->assertSame(ContentStatus::Nacrt, $b->status);
+
+        $this->actingAs($biznis)->post('/nalog/biznis/profil', [
+            'naslov' => 'Pčelarstvo Đukić',
+            'category_id' => $this->kategorijaId('domace'),
+            'action' => 'posalji',
+        ])->assertRedirect('/nalog/biznis/profil');
+
+        $this->assertSame(1, Business::where('user_id', $biznis->id)->count());
+        $this->assertSame(ContentStatus::Poslano, $b->fresh()->status);
     }
 
     public function test_biznis_kreira_objavu_i_salje(): void
@@ -82,6 +95,7 @@ class AccountTest extends TestCase
         $this->actingAs($biznis)->post('/nalog/biznis/objave', [
             'naslov' => 'Moja objava',
             'opis_dug' => 'Opis.',
+            'category_id' => $this->kategorijaId('domace'),
             'action' => 'posalji',
         ])->assertRedirect();
 
@@ -96,6 +110,8 @@ class AccountTest extends TestCase
 
         $this->actingAs($biznis)->post('/nalog/biznis/oglasi', [
             'naslov' => 'Prodaja meda',
+            'category_id' => $this->kategorijaId('oglasi'),
+            'rok' => now()->addMonth()->format('Y-m-d'),
             'action' => 'posalji',
         ])->assertRedirect('/nalog/biznis/oglasi');
 
@@ -111,9 +127,13 @@ class AccountTest extends TestCase
         $this->actingAs($autor)->post('/nalog/autor/profil', [
             'name' => 'Marko Đukić',
             'bio' => 'Pišem o kraju.',
+            'action' => 'posalji',
         ])->assertRedirect('/nalog/autor/profil');
 
-        $this->assertSame('Pišem o kraju.', $autor->fresh()->bio);
+        $autor->refresh();
+        $this->assertNull($autor->bio);
+        $this->assertSame('Pišem o kraju.', $autor->profil_pending['bio']);
+        $this->assertSame('poslano', $autor->profil_pending_status);
     }
 
     public function test_biznis_stranice_rade(): void
@@ -121,7 +141,9 @@ class AccountTest extends TestCase
         $biznis = $this->user('biznis');
 
         $this->actingAs($biznis)->get('/nalog/biznis/objave')->assertOk();
-        $this->actingAs($biznis)->get('/nalog/biznis/objave/nova')->assertOk();
+        $this->actingAs($biznis)->get('/nalog/biznis/objave/nova')->assertRedirect('/nalog/biznis/profil');
+        $this->actingAs($biznis)->get('/nalog/biznis/profil')->assertOk();
+        $this->actingAs($biznis)->get('/nalog/biznis/mediji')->assertOk();
         $this->actingAs($biznis)->get('/nalog/biznis/postavke')->assertOk();
         $this->actingAs($biznis)->get('/nalog/biznis/pregled')->assertOk();
     }

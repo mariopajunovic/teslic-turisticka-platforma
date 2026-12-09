@@ -86,9 +86,14 @@ class AdminObavijesti
         return User::where('status', 'na_odobrenju')->count();
     }
 
+    public static function brojProfila(): int
+    {
+        return User::where('profil_pending_status', 'poslano')->whereNull('profil_pending_reason')->count();
+    }
+
     public static function broj(): int
     {
-        return static::brojOdobravanja() + static::brojRegistracija();
+        return static::brojOdobravanja() + static::brojRegistracija() + static::brojProfila();
     }
 
     /** Kombinovana lista za zvono: sadržaj na odobrenju + nove registracije + kontakt poruke. */
@@ -106,6 +111,19 @@ class AdminObavijesti
                 'datum' => $u->created_at?->translatedFormat('d.m.Y. H:i'),
                 'ts' => $u->created_at?->getTimestamp() ?? 0,
                 'url' => '/administracija/korisnici',
+            ];
+        }
+
+        foreach (User::where('profil_pending_status', 'poslano')->whereNull('profil_pending_reason')->latest('updated_at')->limit(5)->get() as $u) {
+            $stavke[] = [
+                'tip' => 'Profil',
+                'tipBoja' => 'gray',
+                'oznaka' => 'Izmjena',
+                'naslov' => $u->name,
+                'meta' => 'izmjena autorskog profila · '.$u->updated_at?->diffForHumans(),
+                'datum' => $u->updated_at?->translatedFormat('d.m.Y. H:i'),
+                'ts' => $u->updated_at?->getTimestamp() ?? 0,
+                'url' => "/administracija/korisnici/{$u->id}",
             ];
         }
 

@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Notifications\KorisnikVerifikacijaEmaila;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -33,7 +36,7 @@ class AuthTest extends TestCase
             'password_confirmation' => 'mario123',
         ]);
 
-        $response->assertRedirect('/prijava');
+        $response->assertRedirect('/nalog-na-odobrenju');
         $this->assertGuest();
         $this->assertDatabaseHas('users', [
             'email' => 'novi@komteldoo.com',
@@ -85,5 +88,28 @@ class AuthTest extends TestCase
         $this->actingAs($user)->post('/logout');
 
         $this->assertGuest();
+    }
+
+    public function test_registracija_salje_mail_za_verifikaciju_a_link_ga_verifikuje(): void
+    {
+        Notification::fake();
+
+        $this->post('/register', [
+            'role' => 'biznis',
+            'name' => 'Novi Biznis',
+            'email' => 'novi@komteldoo.com',
+            'telefon' => '065/000-000',
+            'password' => 'mario123',
+            'password_confirmation' => 'mario123',
+        ]);
+
+        $u = User::where('email', 'novi@komteldoo.com')->first();
+        Notification::assertSentTo($u, KorisnikVerifikacijaEmaila::class);
+        $this->assertNull($u->email_verified_at);
+
+        $link = URL::temporarySignedRoute('verification.verify', now()->addDay(), ['id' => $u->id, 'hash' => sha1($u->email)]);
+        $this->actingAs($u)->get($link)->assertRedirect();
+
+        $this->assertNotNull($u->fresh()->email_verified_at);
     }
 }

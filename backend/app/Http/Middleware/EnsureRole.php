@@ -16,6 +16,14 @@ class EnsureRole
             abort(403);
         }
 
+        if ($user->status !== 'aktivan') {
+            auth()->guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect($user->status === 'blokiran' ? '/nalog-blokiran' : '/nalog-na-odobrenju');
+        }
+
         return $next($request);
     }
 }

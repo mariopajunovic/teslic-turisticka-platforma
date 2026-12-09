@@ -7,11 +7,12 @@ use App\Models\Admin;
 use App\Models\Story;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\KategorijeNaloga;
 use Tests\TestCase;
 
 class AutorIzmjeneModeracijaTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, KategorijeNaloga;
 
     protected function admin(): Admin
     {
@@ -55,6 +56,8 @@ class AutorIzmjeneModeracijaTest extends TestCase
 
         $this->actingAs($u)->put("/nalog/autor/price/{$s->id}", [
             'naslov' => 'Novi naslov',
+            'category_id' => $this->kategorijaId('price'),
+            'sadrzaj' => 'Sadržaj.',
             'action' => 'posalji',
         ])->assertRedirect();
 

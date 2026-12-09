@@ -29,6 +29,7 @@ class TranslationsAdminTest extends TestCase
 
     protected function seedLocales(): void
     {
+        Translation::query()->delete();
         Locale::create(['code' => 'sr', 'name' => 'Srpski', 'is_system' => true, 'is_active' => true, 'sort_order' => 0]);
         Locale::create(['code' => 'en', 'name' => 'Engleski', 'is_system' => true, 'is_active' => true, 'sort_order' => 1]);
         Locale::create(['code' => 'de', 'name' => 'Njemački', 'is_system' => true, 'is_active' => true, 'sort_order' => 2]);

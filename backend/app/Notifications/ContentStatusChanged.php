@@ -16,7 +16,7 @@ class ContentStatusChanged extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ($notifiable->obavijesti_status ?? true) ? ['mail'] : [];
     }
 
     public function toMail(object $notifiable): MailMessage

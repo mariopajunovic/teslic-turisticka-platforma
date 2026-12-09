@@ -1,43 +1,46 @@
 <script setup>
-import { computed } from 'vue'
-import { useForm } from '@inertiajs/vue3'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useForm, usePage } from '@inertiajs/vue3'
 import AccountLayout from '@/components/layout/AccountLayout.vue'
 import { autorNav } from '@/constants/account'
-import BaseButton from '@/components/base/BaseButton.vue'
+import BaseBadge from '@/components/base/BaseBadge.vue'
+import FormActions from '@/components/account/FormActions.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import FormField from '@/components/forms/FormField.vue'
 import FormTextarea from '@/components/forms/FormTextarea.vue'
+import AvatarUpload from '@/components/account/AvatarUpload.vue'
+import AuthorBlock from '@/components/common/AuthorBlock.vue'
+import { useLocalePath } from '@/composables/useLocalePath'
 
 const props = defineProps({
   profil: { type: Object, default: () => ({}) },
 })
 
+const page = usePage()
+const { localePath } = useLocalePath()
+
 const form = useForm({
   name: props.profil.name ?? '',
   bio: props.profil.bio ?? '',
   avatar: null,
+  action: 'nacrt',
 })
 
-const preview = computed(() => {
-  if (form.avatar) return URL.createObjectURL(form.avatar)
-  return props.profil.avatar || ''
+const bedz = computed(() => ({ nacrt: 'nacrt', poslano: 'na-odobrenju', vraceno: 'odbijeno', objavljeno: 'objavljeno' })[props.profil.stanje] ?? null)
+
+const lokalni = ref(null)
+watch(() => form.avatar, (f) => {
+  if (lokalni.value) URL.revokeObjectURL(lokalni.value)
+  lokalni.value = f ? URL.createObjectURL(f) : null
 })
+onBeforeUnmount(() => lokalni.value && URL.revokeObjectURL(lokalni.value))
 
-const initials = computed(() =>
-  (form.name || '')
-    .split(' ')
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase(),
-)
+const inicijali = computed(() => (form.name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase())
+const pregled = computed(() => ({ ime: form.name, bio: form.bio, avatar: lokalni.value || props.profil.avatar || null }))
 
-function onAvatar(e) {
-  form.avatar = e.target.files[0] ?? null
-}
-
-function submit() {
-  form.post('/nalog/autor/profil', { preserveScroll: true })
+function submit(action) {
+  form.action = action
+  form.post(localePath('/nalog/autor/profil'), { preserveScroll: true, forceFormData: true, onSuccess: () => form.reset('avatar') })
 }
 </script>
 
@@ -45,37 +48,32 @@ function submit() {
   <AccountLayout :items="autorNav">
     <div class="space-y-6">
       <div>
-        <h1 class="font-heading text-[28px] font-bold text-heading">{{ $t('acc.authorProfile') }}</h1>
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="font-heading text-[22px] font-bold text-heading md:text-[28px]">{{ $t('acc.authorProfile') }}</h1>
+          <BaseBadge v-if="bedz" :variant="bedz" />
+        </div>
         <p class="mt-1 text-[15px] text-text-muted">{{ $t('acc.authorProfileDesc') }}</p>
       </div>
 
-      <BaseAlert v-if="$page.props.flash?.status" variant="uspjeh" :title="$t('acc.saved')" :text="$page.props.flash.status" />
+      <BaseAlert v-if="page.props.flash?.status" variant="uspjeh" :title="$t('acc.saved')" :text="page.props.flash.status" />
+      <BaseAlert v-if="profil.stanje === 'vraceno'" variant="greska" :title="$t('acc.returnedBadge')">
+        <span class="font-semibold text-text">{{ profil.razlog }}</span>
+      </BaseAlert>
+      <BaseAlert v-else-if="profil.stanje === 'poslano'" variant="info" :title="$t('acc.pendingChangesTitle')" :text="$t('acc.profilePendingText')" />
+      <BaseAlert v-if="Object.keys(form.errors).length" variant="greska" :title="$t('auth.regErrorTitle')" :text="$t('acc.checkDataShort')" />
 
-      <div class="space-y-6 rounded-md border border-border bg-surface p-6 md:p-7">
-        <div class="flex items-center gap-5">
-          <span class="size-18 shrink-0 overflow-hidden rounded-full bg-primary-tint">
-            <img v-if="preview" :src="preview" alt="" class="size-full object-cover" />
-            <span v-else class="flex size-full items-center justify-center text-2xl font-bold text-primary">
-              {{ initials }}
-            </span>
-          </span>
-          <label class="cursor-pointer">
-            <span class="inline-flex items-center rounded-sm border border-border px-3 py-2 text-sm font-semibold text-heading hover:bg-surface-alt">
-              Promijeni fotografiju
-            </span>
-            <input type="file" accept="image/*" class="hidden" @change="onAvatar" />
-          </label>
-        </div>
+      <section class="space-y-5 rounded-md border border-border bg-surface p-5 md:p-7">
+        <AvatarUpload v-model="form.avatar" :src="profil.avatar" :initials="inicijali" :error="form.errors.avatar" />
+        <FormField v-model="form.name" :label="$t('acc.fullName')" :error="form.errors.name" required />
+        <FormTextarea v-model="form.bio" :label="$t('acc.biography')" :rows="5" :maxlength="500" :error="form.errors.bio" />
+      </section>
 
-        <FormField v-model="form.name" :label="$t('contact.name')" :error="form.errors.name" />
-        <FormTextarea v-model="form.bio" :label="$t('acc.biography')" :rows="4" :maxlength="1000" />
+      <section class="space-y-3 rounded-md border border-border bg-surface p-5 md:p-7">
+        <h2 class="font-heading text-lg font-bold text-heading">{{ $t('acc.authorPreview') }}</h2>
+        <AuthorBlock :author="pregled" />
+      </section>
 
-        <div class="flex justify-end">
-          <BaseButton variant="primary" icon="check" :disabled="form.processing" @click="submit">
-            Sačuvaj profil
-          </BaseButton>
-        </div>
-      </div>
+      <FormActions :processing="form.processing" :dirty="form.isDirty" @submit="submit" />
     </div>
   </AccountLayout>
 </template>
