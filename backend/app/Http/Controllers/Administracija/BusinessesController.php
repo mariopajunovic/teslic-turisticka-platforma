@@ -193,6 +193,7 @@ class BusinessesController extends Controller
         return [
             'diff' => $diff,
             'naslovnaNova' => ($m = $business->getFirstMedia('naslovna_pending')) ? \App\Http\Controllers\SecureMediaController::url($m) : null,
+            'logoNovo' => ($l = $business->getFirstMedia('logo_pending')) ? \App\Http\Controllers\SecureMediaController::url($l) : null,
             'galerijaNova' => $business->getMedia('galerija_pending')->map(fn ($m) => \App\Http\Controllers\SecureMediaController::url($m))->values()->all(),
         ];
     }

@@ -8,11 +8,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SecureMediaController extends Controller
 {
-    protected const KOLEKCIJE = ['naslovna_pending', 'galerija_pending'];
-
     public function show(Media $media): BinaryFileResponse
     {
-        abort_unless(in_array($media->collection_name, self::KOLEKCIJE, true), 404);
+        abort_unless(str_ends_with($media->collection_name, '_pending'), 404);
 
         return response()->file($media->getPath());
     }

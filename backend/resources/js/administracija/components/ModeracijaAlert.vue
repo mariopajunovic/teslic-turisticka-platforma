@@ -62,9 +62,10 @@ function posaljiNovaAkcija() {
         </div>
         <p v-else class="mt-3 text-[13px] text-ink-2">Nema promjena u tekstualnim poljima.</p>
 
-        <div v-if="pending.naslovnaNova || (pending.galerijaNova && pending.galerijaNova.length)" class="mt-3">
+        <div v-if="pending.logoNovo || pending.naslovnaNova || (pending.galerijaNova && pending.galerijaNova.length)" class="mt-3">
             <p class="text-[12px] font-bold text-ink">Nove slike na čekanju</p>
             <div class="mt-1.5 flex flex-wrap gap-2">
+                <img v-if="pending.logoNovo" :src="pending.logoNovo" class="size-16 rounded-full border border-line object-cover" alt="" title="Novi logo" />
                 <img v-if="pending.naslovnaNova" :src="pending.naslovnaNova" class="h-16 w-24 rounded-lg object-cover" alt="" />
                 <img v-for="(g, i) in (pending.galerijaNova || [])" :key="i" :src="g" class="h-16 w-24 rounded-lg object-cover" alt="" />
             </div>

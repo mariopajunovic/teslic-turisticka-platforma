@@ -273,4 +273,39 @@ class NalogRedizajnTest extends TestCase
         $this->actingAs($autor->fresh())->get('/nalog/autor/profil')
             ->assertInertia(fn ($p) => $p->where('profil.stanje', 'vraceno')->where('profil.bio', 'Poslano'));
     }
+
+    public function test_logo_objavljenog_subjekta_se_prikazuje_i_odobrava(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+        $u = $this->korisnik();
+        $b = new Business(['user_id' => $u->id]);
+        $b->setTranslations('naslov', ['sr' => 'Pekara']);
+        $b->status = ContentStatus::Objavljeno;
+        $b->save();
+
+        $this->actingAs($u)->post('/nalog/biznis/profil', [
+            'naslov' => 'Pekara',
+            'category_id' => $this->kategorijaId('domace'),
+            'logo' => UploadedFile::fake()->image('logo.png'),
+            'action' => 'posalji',
+        ])->assertRedirect('/nalog/biznis/profil');
+
+        $b->refresh();
+        $this->assertCount(1, $b->getMedia('logo_pending'));
+
+        $url = null;
+        $this->actingAs($u)->get('/nalog/biznis/profil')
+            ->assertInertia(function ($p) use (&$url) {
+                $url = $p->toArray()['props']['objava']['logo'];
+
+                return $p;
+            });
+        $this->assertNotNull($url);
+        $this->get(parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY))->assertOk();
+
+        $b->primijeniPending();
+        $this->assertCount(1, $b->fresh()->getMedia('logo'));
+        $this->assertCount(0, $b->fresh()->getMedia('logo_pending'));
+    }
 }
